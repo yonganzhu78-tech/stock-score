@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>个股三维打分</title>
+<style>
+/* VOICE work: a shared research log, engineering-datasheet precision
+   IDEA a team's stock scoring ledger: every entry stamped with date, price and who scored it, then tracked to today
+   PICTURE the list of company cards itself: three score chips, the average, position, and a price line since the entry in A-share red/green
+   COLOUR white / ink, cobalt #1240e0 title strip and top scores, pale #eef2ff zones; up red, down green; night #0a0d18
+   TYPE Space Grotesk 600 for figures + Inter / Noto Sans SC for text
+   LAYOUT laptop: scoring form left 400px, ledger right; phone: title strip, ledger, floating 打分 button opening a full-screen form */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ecf8);--mute:light-dark(#596175,#9aa3b8);--line:light-dark(#dfe3ee,#232b42);--pale:light-dark(#eef2ff,#121a33);--panel:light-dark(#ffffff,#0e1324);--cob:#1240e0;--cobt:light-dark(#1240e0,#8ea4ff);--up:light-dark(#d9302c,#ff6b6b);--dn:light-dark(#1e8a4c,#4fd07f);--b0b:light-dark(#eceff5,#1b2134);--b0f:light-dark(#596175,#a3abbf);--b1b:light-dark(#dbe3ff,#1c2b6b);--b1f:light-dark(#1240e0,#b3c2ff);--b2b:#1240e0;--b2f:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.num,.f{font-family:"Space Grotesk",Inter,"Noto Sans SC",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+.strip{background:var(--cob);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 0 18px}
+.sh{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-end;justify-content:space-between}
+h1{font:600 clamp(28px,4.2vw,42px)/1.05 "Space Grotesk","Noto Sans SC",sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.strip p{margin:0;font-size:14px;opacity:.9;max-width:46em}
+.mkt{font-size:13px;opacity:.92;white-space:nowrap}
+.banner{background:var(--pale);border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}
+.main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px;align-items:start;padding-top:24px;padding-bottom:40px}
+h2{font:600 22px/1.2 "Space Grotesk","Noto Sans SC",sans-serif;margin:0}
+h3{font-size:16px;margin:0 0 10px}
+.form{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+.fhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.x{display:none;width:44px;height:44px;border:0;border-radius:22px;background:var(--pale);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+.lab{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.cobox{position:relative}
+input[type=text],input[type=search],textarea,select,.in{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px Inter,"Noto Sans SC",sans-serif}
+input[type=text],input[type=search],select{height:44px;padding:0 12px}
+textarea{padding:10px 12px;resize:vertical;min-height:64px}
+input:focus,textarea:focus,select:focus,.in:focus-within{outline:2px solid var(--cobt);outline-offset:1px}
+button:focus-visible{outline:2px solid var(--cobt);outline-offset:2px}
+.sug{position:absolute;z-index:20;left:0;right:0;top:48px;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);max-height:320px;overflow:auto}
+.sug button{width:100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:15px Inter,"Noto Sans SC",sans-serif;text-align:left;cursor:pointer}
+.sug button:hover,.sug button.hi{background:var(--pale)}
+.sug small{color:var(--mute);font-size:13px;white-space:nowrap}
+.info{font-size:13px;color:var(--mute);margin-top:6px;min-height:20px}
+.info b{color:var(--ink);font-weight:600}
+.man{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.man label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.in{display:flex;align-items:center;height:44px;padding:0 10px}
+.in input{flex:1;width:100%;border:0;background:transparent;color:var(--ink);font:500 16px "Space Grotesk",Inter,sans-serif;outline:none;padding:0}
+.in em{font-style:normal;font-size:13px;color:var(--mute);padding-left:4px;white-space:nowrap}
+.dim{margin-top:16px}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dh b{font-size:15px}
+.dh span{font-size:13px;color:var(--mute);white-space:nowrap}
+.dh span strong{font:600 18px "Space Grotesk",sans-serif;color:var(--ink);margin-right:4px}
+.grps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.grp{background:var(--pale);border-radius:10px;padding:4px}
+.grp i{display:block;font-style:normal;font-size:12px;color:var(--mute);text-align:center;line-height:18px}
+.grp div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.sb{height:44px;border:0;border-radius:8px;background:var(--bg);color:var(--ink);font:600 17px "Space Grotesk",sans-serif;cursor:pointer;padding:0}
+.sb:hover{outline:1px solid var(--cobt)}
+.sb.on.b0{background:#7d869a;color:#fff}
+.sb.on.b1{background:#6f8cff;color:#fff}
+.sb.on.b2{background:var(--cob);color:#fff}
+.dg{font-size:13px;color:var(--mute);margin:6px 0 0;min-height:20px}
+.res{margin-top:18px;border-radius:12px;background:var(--pale);padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+.res .big{font:600 44px/1 "Space Grotesk",sans-serif;color:var(--cobt)}
+.res .pos{text-align:right}
+.res .pos b{display:block;font:600 30px/1 "Space Grotesk",sans-serif}
+.res small{font-size:13px;color:var(--mute)}
+.res .fx{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Inter,"Noto Sans SC",sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--cob);border-color:var(--cob);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.fmsg{font-size:13px;color:var(--mute);margin:8px 0 0;min-height:20px}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:44px}
+.seg button{border:0;background:var(--bg);color:var(--ink);font:500 14px Inter,"Noto Sans SC",sans-serif;padding:0 12px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.tools select{width:auto}
+.sum{font-size:13px;color:var(--mute);margin:4px 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel);cursor:pointer;display:grid;gap:10px;text-align:left;color:var(--ink);font:inherit;width:100%}
+.card:hover{border-color:var(--cobt)}
+.ct{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.nm{font-weight:600;font-size:17px;line-height:1.25}
+.cd{display:block;font-size:12px;color:var(--mute);letter-spacing:.02em}
+.av{text-align:right;white-space:nowrap}
+.av b{font:600 30px/1 "Space Grotesk",sans-serif}
+.av small{display:block;font-size:13px;color:var(--mute)}
+.av.b2 b{color:var(--cobt)}
+.av.b0 b{color:var(--mute)}
+.scs{display:flex;flex-wrap:wrap;gap:6px}
+.sc{font-size:13px;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.sc b{font-family:"Space Grotesk",sans-serif;margin-left:3px}
+.sc.b0{background:var(--b0b);color:var(--b0f)}
+.sc.b1{background:var(--b1b);color:var(--b1f)}
+.sc.b2{background:var(--b2b);color:var(--b2f)}
+.px{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.spark{width:100%;height:36px;display:block}
+.pv{text-align:right;white-space:nowrap}
+.pv b{font:600 18px/1.1 "Space Grotesk",sans-serif;display:block}
+.pv span{font-size:12px;color:var(--mute)}
+.up{color:var(--up)}.dn{color:var(--dn)}.fl{color:var(--mute)}
+.meta{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
+.tg{display:grid;gap:6px}
+.tgl{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;align-items:baseline;color:var(--mute)}
+.tgl b{color:var(--ink);font-family:"Space Grotesk",sans-serif}
+.tgl .up{color:var(--up)}.tgl .dn{color:var(--dn)}
+.tgl .od{margin-left:auto}.tgl .od b{font-size:16px;color:var(--cobt)}
+.tgbar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--pale)}
+.tgbar .d{background:var(--dn)}.tgbar .u{background:var(--up);border-left:2px solid var(--panel)}
+.tg0{font-size:12px;color:var(--mute)}
+.tgs{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 16px}
+.tgs h3{margin:0 0 2px}
+.tgcur{font-size:13px;color:var(--mute);margin:0 0 6px}
+.sl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;margin-top:10px}
+.sl b{font:600 22px "Space Grotesk",sans-serif;white-space:nowrap}
+.slx{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:-4px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:transparent;cursor:pointer;--p:50%;--c:var(--up)}
+input[type=range].rdn{--c:var(--dn)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--c) var(--p),var(--pale) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#fff;border:3px solid var(--c);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--pale)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--c)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--c)}
+input[type=range]:focus-visible{outline:2px solid var(--cobt);outline-offset:2px}
+.tgres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.tgb{background:var(--pale);border-radius:10px;padding:10px}
+.tgb small{display:block;font-size:12px;color:var(--mute)}
+.tgb b{display:block;font:600 24px/1.2 "Space Grotesk",sans-serif;white-space:nowrap}
+.tgb span{font-size:12px;color:var(--mute)}
+.tgb.up b{color:var(--up)}.tgb.dn b{color:var(--dn)}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.rules{background:var(--pale);padding:32px 0 calc(96px + env(safe-area-inset-bottom,0px))}
+.rules h2{margin-bottom:16px}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.rc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:13px}
+.wrow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.wrow label{display:flex;align-items:center;gap:6px;font-size:14px}
+.wrow .in,.bt .in{width:5.5em;height:40px}
+.bt td{vertical-align:middle;white-space:nowrap}
+.cnote{font-size:13px;color:var(--mute);margin:10px 0 0}
+.fab{display:none}
+.ov{position:fixed;inset:0;z-index:40;background:rgba(6,10,24,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{background:var(--panel);color:var(--ink);border-radius:16px;width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px}
+.dhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.dhead .x{display:block;flex:none}
+.dsub{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--pale);border-radius:10px;padding:10px 12px}
+.kpi small{display:block;font-size:12px;color:var(--mute)}
+.kpi b{font:600 22px/1.2 "Space Grotesk",sans-serif;white-space:nowrap}
+.fig{position:relative;height:220px;margin-bottom:6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:13px Inter,"Noto Sans SC",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.cap{font-size:13px;color:var(--mute);margin:0 0 14px}
+.rrow{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px}
+.r1{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px}
+.r1 .chg{margin-left:auto;font:600 16px "Space Grotesk",sans-serif}
+.r2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.r2 .ra{font:600 20px "Space Grotesk",sans-serif;margin-left:4px}
+.r3{font-size:13px;color:var(--mute)}
+.rnote{margin:0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.lk{height:36px;min-width:44px;padding:0 8px;border:0;background:none;color:var(--cobt);font:500 14px Inter,"Noto Sans SC",sans-serif;cursor:pointer}
+.dlg{background:var(--panel);color:var(--ink);border-radius:14px;padding:20px;width:min(360px,100%)}
+.dlg p{margin:0 0 16px}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:calc(100% - 32px)}
+@media(max-width:959px){
+.main{grid-template-columns:minmax(0,1fr);padding-top:8px}
+.form{position:fixed;inset:0;z-index:50;border-radius:0;border:0;max-height:none;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));transform:translateY(100%);visibility:hidden;transition:transform .25s,visibility .25s}
+.form.open{transform:none;visibility:visible}
+.x{display:block}
+.fab{display:block;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;height:56px;padding:0 22px;border:0;border-radius:28px;background:var(--cob);color:#fff;font:600 17px Inter,"Noto Sans SC",sans-serif;box-shadow:0 6px 18px rgba(18,64,224,.35);cursor:pointer}
+.rgrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+.tools{grid-template-columns:minmax(0,1fr) auto}
+.tools input{grid-column:1/-1}
+.ov{padding:0;align-items:stretch}
+.sheet{border-radius:0;max-height:none;height:100%;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.res .big{font-size:38px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="strip"><div class="wrap sh">
+  <div>
+    <h1>个股三维打分</h1>
+    <p>业绩兑现、逻辑、情绪各打 1–9 分（1–3 差，4–6 一般，7–9 好），加权平均分决定仓位。打开链接的人都能查看和录入，股价和市值实时更新。</p>
+  </div>
+  <div class="mkt" id="mkt">实时行情加载中…</div>
+</div></header>
+<div class="banner" id="banner" hidden><div class="wrap" id="bannerT"></div></div>
+
+<main class="wrap main">
+  <section class="form" id="form" aria-label="打分">
+    <div class="fhead"><h2 id="ftitle">新增打分</h2><button class="x" id="fclose" type="button" aria-label="关闭">×</button></div>
+    <label class="lab" for="co">公司</label>
+    <div class="cobox">
+      <input id="co" type="text" placeholder="输入名称、代码或拼音首字母" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug">
+      <ul id="sug" class="sug" role="listbox" hidden></ul>
+    </div>
+    <div class="info" id="info"></div>
+    <div class="man" id="man" hidden>
+      <label>总市值<span class="in"><input id="mmcap" type="number" inputmode="decimal" step="any"><em>亿</em></span></label>
+      <label>现价<span class="in"><input id="mprice" type="number" inputmode="decimal" step="any"><em>元</em></span></label>
+    </div>
+    <div id="dims"></div>
+    <div class="res" id="res"></div>
+    <label class="lab" for="note">备注（可选）</label>
+    <textarea id="note" rows="2" maxlength="500" placeholder="打分理由、要跟踪的事件"></textarea>
+    <label class="lab" for="author">记录人（可选）</label>
+    <input id="author" type="text" maxlength="20" placeholder="你的名字，这台设备会记住" autocomplete="nickname">
+    <div class="acts"><button class="btn pri" id="save" type="button">保存记录</button><button class="btn" id="freset" type="button">清空</button></div>
+    <p class="fmsg" id="fmsg"></p>
+  </section>
+
+  <section aria-label="记录">
+    <div class="tools">
+      <input id="q" type="search" placeholder="搜索已记录的公司" aria-label="搜索">
+      <div class="seg" id="view"><button type="button" data-v="co" class="on">按公司</button><button type="button" data-v="all">全部记录</button></div>
+      <select id="sort" aria-label="排序"><option value="ts">最新记录</option><option value="avg">均分高到低</option><option value="chg">涨幅高到低</option><option value="pos">仓位高到低</option><option value="tgup">上涨空间大到小</option><option value="odds">赔率高到低</option></select>
+    </div>
+    <p class="sum" id="sum">正在连接共享记录…</p>
+    <div class="cards" id="cards"></div>
+    <div class="empty" id="empty" hidden><b>还没有记录</b>点「打分」，输入公司名称，给三个维度各选一个分数，保存后打开链接的人都能看到。</div>
+  </section>
+</main>
+
+<section class="rules"><div class="wrap">
+  <h2>打分标准与仓位规则</h2>
+  <div class="rgrid">
+    <div class="rc"><h3>三个维度怎么打</h3><div class="scroll"><table id="guide"></table></div></div>
+    <div class="rc"><h3>权重与仓位</h3><div id="cfg"></div></div>
+  </div>
+</div></section>
+
+<button class="fab" id="fab" type="button">＋ 打分</button>
+
+<div class="ov" id="det" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dtitle">
+  <div class="dhead"><div><h2 id="dtitle"></h2><p class="dsub" id="dsub"></p></div><button class="x" id="dclose" type="button" aria-label="关闭">×</button></div>
+  <div class="kpis" id="dkpi"></div>
+  <div class="tgs" id="dtg">
+    <h3>目标市值与赔率</h3>
+    <p class="tgcur" id="tgcur"></p>
+    <label class="sl" for="upr"><span>目标市值比当前市值还能涨</span><b id="upv" class="up"></b></label>
+    <input type="range" id="upr" min="0" max="1000" step="1" aria-label="上涨空间">
+    <div class="slx"><span>+10%</span><span>+100%</span><span>+1000%</span></div>
+    <label class="sl" for="dnr"><span>可能下跌</span><b id="dnv" class="dn"></b></label>
+    <input type="range" id="dnr" class="rdn" min="0" max="1000" step="1" aria-label="下跌空间">
+    <div class="slx"><span>−1%</span><span>−10%</span><span>−100%</span></div>
+    <div class="tgres">
+      <div class="tgb up"><small>上涨空间</small><b id="r_up"></b><span id="r_tm"></span></div>
+      <div class="tgb dn"><small>下跌空间</small><b id="r_dn"></b><span id="r_fm"></span></div>
+      <div class="tgb"><small>赔率</small><b id="r_od"></b><span>上涨 ÷ 下跌</span></div>
+    </div>
+    <div class="acts"><button class="btn pri" id="tgsave" type="button">保存目标</button><button class="btn" id="tgclear" type="button">清除目标</button></div>
+    <p class="cap" style="margin:8px 0 0">滑条左段刻度细、右段刻度粗：+10% 到 +100% 占左半段，+100% 到 +1000% 占右半段。保存时按当前实时市值换算成固定的目标市值和下跌位，之后股价变动，上涨空间、下跌空间和赔率自动重算。</p>
+  </div>
+  <div class="fig" id="dfig"><svg id="dsvg" role="img" aria-label="记录以来股价走势"></svg></div>
+  <p class="cap" id="dcap"></p>
+  <div class="acts" style="margin:0 0 8px"><button class="btn pri" id="drescore" type="button">再次打分</button></div>
+  <div id="drecs"></div>
+</div></div>
+
+<div class="ov" id="cfm" hidden><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="cfmT">
+  <p id="cfmT">删除这条记录？删除后所有人都看不到（每日备份里还能找回）。</p>
+  <div class="acts"><button class="btn pri" id="cfmY" type="button">删除</button><button class="btn" id="cfmN" type="button">取消</button></div>
+</div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+{
+/* ===== 数据库配置：Supabase 项目地址和公开 key（publishable / anon，本来就是公开的） ===== */
+const SUPA_URL='https://qnxaapbsjfgoxhfifuqi.supabase.co';
+const SUPA_KEY='sb_publishable_WteEOQ8lzh8Ou4tf2PZ8lQ_FSJ81gBp';
+
+try{const fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap';document.head.appendChild(fl)}catch(e){}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fx=(x,d)=>isFinite(x)?Number(x).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const pct=x=>isFinite(x)?(x>0?'+':'')+(x*100).toFixed(1)+'%':'—';
+const cls=x=>!isFinite(x)||Math.abs(x)<0.0005?'fl':x>0?'up':'dn';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const sd=s=>{s=String(s||'');return s.slice(0,4)===today().slice(0,4)?s.slice(5,10):s.slice(0,10)};
+const band=s=>s<=3?0:s<=6?1:2;
+const BW=['差','一般','好'];
+const DIMS=[
+  {k:'业绩兑现度',s:'业绩',g:['亏损或利润下滑，业绩没有兑现','利润在增长，但幅度或可见度一般','利润在当下 1–2 个季度就能体现，且未来 1–2 年仍保持高增长']},
+  {k:'逻辑',s:'逻辑',g:['逻辑模糊，没有验证','有逻辑，部分得到验证（调研、送样）','逻辑清晰、空间大，有订单或公告验证']},
+  {k:'情绪',s:'情绪',g:['关注度低，成交清淡','有一定关注和资金参与','板块热度高、放量，资金追捧']}];
+const DEFC={w:[1,1,1],bands:[[10,30],[9,20],[8,15],[7,13],[6,10],[5,6],[4,3],[0,0]]};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const num=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let C=clone(DEFC),S=null,R=[],T=new Map(),loaded=false,pend=null,toastT=0,qTime='';
+const QT=new Map(),K=new Map(),Kwant=new Map();
+const st={sel:null,s:[0,0,0],edit:null,view:'co',sort:'ts',q:'',det:null,hi:0,tgUp:50,tgDn:15};
+const OK_DB=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPA_URL)&&SUPA_KEY.length>20&&!SUPA_KEY.startsWith('__');
+
+/* ---------- 数据库（Supabase REST） ---------- */
+function hdrs(x){const h={apikey:SUPA_KEY,'Content-Type':'application/json'};if(SUPA_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SUPA_KEY;return Object.assign(h,x||{})}
+async function api(path,opt){
+  opt=opt||{};
+  const r=await fetch(SUPA_URL+'/rest/v1/'+path,Object.assign({},opt,{headers:hdrs(opt.headers),cache:'no-store'}));
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw new Error((j&&(j.message||j.hint))||('HTTP '+r.status));
+  return j;
+}
+async function loadAll(){
+  if(!OK_DB)return;
+  try{
+    const [recs,tg,cfg]=await Promise.all([api('recs?select=*&order=ts.desc&limit=5000'),api('targets?select=*'),api('config?id=eq.1&select=*')]);
+    R=(recs||[]).filter(r=>r&&typeof r.name==='string'&&r.name);
+    T=new Map((tg||[]).filter(t=>t&&t.key&&Number(t.tm)>0).map(t=>[t.key,t]));
+    C=cfg&&cfg[0]?sanitizeC(cfg[0]):clone(DEFC);
+    loaded=true;banner('');
+    renderCfg();renderResult();renderList();renderDetail();
+    const need=c=>validCode(c)&&!QT.has(c);
+    if(R.some(r=>need(r.code))||[...T.values()].some(t=>need(t.code)))refreshQuotes();
+    loadKlines();
+  }catch(e){
+    loaded=true;
+    if(!R.length)$('sum').textContent='共享记录读取失败：'+e.message;
+    banner('暂时连不上共享数据库，稍后会自动重试。');
+  }
+}
+
+/* ---------- 实时行情（腾讯行情接口，浏览器直接读取） ---------- */
+const validCode=c=>/^(sh|sz|bj)\d{6}$/.test(c);
+function guessCode(d){if(!/^\d{6}$/.test(d))return '';return /^(6|9[0-1])/.test(d)?'sh'+d:/^(0|2|3)/.test(d)?'sz'+d:/^(4|8|92)/.test(d)?'bj'+d:''}
+async function fetchQuotes(codes){
+  codes=[...new Set(codes.filter(validCode))];
+  for(let i=0;i<codes.length;i+=60){
+    const r=await fetch('https://qt.gtimg.cn/q='+codes.slice(i,i+60).join(','),{cache:'no-store'});
+    const txt=new TextDecoder('gbk').decode(await r.arrayBuffer());
+    for(let line of txt.split(';')){
+      line=line.trim();if(!line.startsWith('v_')||line.indexOf('"')<0)continue;
+      const key=line.slice(2,line.indexOf('=')),f=line.split('"')[1].split('~');
+      if(f.length<46)continue;
+      const price=num(f[3])||num(f[4]),mcap=num(f[45]);
+      if(price>0)QT.set(key,{code:key,name:f[1].trim(),price,mcap,t:f[30]||'',prev:num(f[4])});
+      if(f[30]&&f[30]>qTime)qTime=f[30];
+    }
+  }
+}
+const qtTime=t=>t&&t.length>=12?`${t.slice(4,6)}-${t.slice(6,8)} ${t.slice(8,10)}:${t.slice(10,12)}`:'';
+const qtDate=t=>t&&t.length>=8?`${t.slice(0,4)}-${t.slice(4,6)}-${t.slice(6,8)}`:today();
+async function refreshQuotes(){
+  const codes=[...R.map(r=>r.code),...[...T.values()].map(t=>t.code),st.sel&&st.sel.code].filter(Boolean);
+  if(!codes.length){$('mkt').textContent='实时行情：腾讯行情';return}
+  try{await fetchQuotes(codes);$('mkt').textContent=`实时行情 · 更新于 ${qtTime(qTime)}`;renderInfo();renderList();renderDetail()}
+  catch(e){$('mkt').textContent='实时行情暂时取不到，稍后重试'}
+}
+async function loadKline(code,start){
+  const r=await fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${code},day,${start},,640,qfq`,{cache:'no-store'});
+  const j=await r.json(),d=(j&&j.data&&j.data[code])||{},rows=d.qfqday||d.day||[];
+  K.set(code,rows.filter(x=>Array.isArray(x)&&x.length>2).map(x=>[String(x[0]),num(x[2])]));
+}
+async function loadKlines(){
+  const first=new Map();
+  for(const r of R)if(validCode(r.code)){const q=r.qd||r.d||today();if(!first.has(r.code)||q<first.get(r.code))first.set(r.code,q)}
+  for(const [code,q] of first){
+    const d=new Date(q+'T00:00:00');d.setDate(d.getDate()-10);const start=ymd(d);
+    if(K.has(code)&&Kwant.get(code)<=start)continue;
+    Kwant.set(code,start);
+    try{await loadKline(code,start)}catch(e){}
+  }
+  renderList();renderDetail();
+}
+
+/* ---------- 计算 ---------- */
+function sanitizeC(d){
+  const w=Array.isArray(d&&d.w)&&d.w.length===3?d.w.map(num):DEFC.w.slice();
+  const b=Array.isArray(d&&d.bands)?d.bands.filter(x=>Array.isArray(x)&&x.length===2).map(x=>[num(x[0]),num(x[1])]):[];
+  return {w,bands:b.length?b:clone(DEFC.bands)};
+}
+function avgOf(s,w){const sw=w.reduce((a,b)=>a+Math.max(0,b),0);return sw>0?s.reduce((a,v,i)=>a+v*Math.max(0,w[i]),0)/sw:s.reduce((a,b)=>a+b,0)/3}
+function posOf(a){const b=[...C.bands].sort((x,y)=>y[0]-x[0]);for(const [t,p] of b)if(a>=t)return p;return 0}
+const keyOf=r=>r.code||('n:'+r.name);
+const sOf=r=>Array.isArray(r.s)&&r.s.length===3?r.s.map(num):[0,0,0];
+const avgR=r=>avgOf(sOf(r),C.w);
+const posR=r=>posOf(avgR(r));
+function chg(r){
+  const q=QT.get(r.code);
+  if(!r.code||!q||!(r.price>0))return null;
+  const s=K.get(r.code);let ser=null;
+  if(s&&s.length){const bi=s.findIndex(x=>x[0]>=(r.qd||r.d));if(bi>=0)ser=s.slice(bi)}
+  return {p:q.price/r.price-1,to:q.price,ser};
+}
+const curM=r=>{const q=QT.get(r.code);return q&&q.mcap>0?q.mcap:(Number(r.mcap)||0)};
+function tgInfo(r){
+  const t=T.get(keyOf(r));if(!t||!(Number(t.tm)>0))return null;
+  const m=curM(r);if(!(m>0))return null;
+  const up=t.tm/m-1,dn=isFinite(t.fm)&&t.fm!==null?1-t.fm/m:NaN;
+  return {t,m,up,dn,odds:up>0&&dn>0?up/dn:NaN};
+}
+const UP=[10,1000],DN=[1,100];
+const toV=(t,[a,b])=>a*Math.pow(b/a,t/1000);
+const toT=(v,[a,b])=>Math.round(1000*Math.log(clamp(v,a,b)/a)/Math.log(b/a));
+const niceUp=v=>v<100?Math.round(v):v<300?Math.round(v/5)*5:Math.round(v/10)*10;
+const niceDn=v=>v<10?Math.round(v*2)/2:Math.round(v);
+const fod=x=>isFinite(x)?fx(Math.round(x*1000)/1000,1):'—';
+const pp=x=>{const v=x*100;return (Math.abs(v)<10?(Math.round(v*10)/10):Math.round(v))+'%'};
+
+/* ---------- 目标市值与赔率 ---------- */
+function tgHtml(r){
+  const i=tgInfo(r);if(!i)return '<div class="tg0">未设目标市值</div>';
+  const u=Math.max(0,i.up),d=Math.max(0,i.dn),dw=u+d>0?d/(u+d)*100:50;
+  return `<div class="tg"><div class="tgl"><span>目标 <b>${fx(i.t.tm,i.t.tm<100?1:0)}</b> 亿</span><span class="up">上涨 ${i.up>0?'+'+pp(i.up):'已到目标'}</span><span class="dn">下跌 ${i.dn>0?'−'+pp(i.dn):'已跌破'}</span><span class="od">赔率 <b>${fod(i.odds)}</b></span></div><div class="tgbar" aria-hidden="true"><i class="d" style="width:${dw}%"></i><i class="u" style="width:${100-dw}%"></i></div></div>`;
+}
+function initTg(){
+  const a=groups().get(st.det);if(!a)return;
+  const i=tgInfo(a[0]);
+  st.tgUp=i&&i.up>0?niceUp(clamp(i.up*100,UP[0],UP[1])):50;
+  st.tgDn=i&&i.dn>0?niceDn(clamp(i.dn*100,DN[0],DN[1])):15;
+  $('upr').value=toT(st.tgUp,UP);$('dnr').value=toT(st.tgDn,DN);updTg();
+}
+function updTg(){
+  const a=groups().get(st.det);if(!a)return;
+  const r0=a[0],m=curM(r0),i=tgInfo(r0),ok=m>0;
+  for(const id of ['upr','dnr'])$(id).disabled=!ok;
+  $('tgsave').disabled=!ok||!OK_DB;$('tgclear').hidden=!i||!OK_DB;
+  if(!ok){$('tgcur').textContent='没有市值数据，无法设定目标市值';return}
+  const up=st.tgUp/100,dn=st.tgDn/100,f=x=>fx(x,x<100?1:0);
+  $('upr').style.setProperty('--p',$('upr').value/10+'%');$('dnr').style.setProperty('--p',$('dnr').value/10+'%');
+  $('upv').textContent='+'+pp(up);$('dnv').textContent='−'+pp(dn);
+  $('r_up').textContent='+'+pp(up);$('r_tm').textContent=`目标 ${f(m*(1+up))} 亿`;
+  $('r_dn').textContent='−'+pp(dn);$('r_fm').textContent=`跌到 ${f(m*(1-dn))} 亿`;
+  $('r_od').textContent=fod(up/dn);
+  $('tgcur').textContent=`当前市值 ${fx(m,1)} 亿`+(i?` · 已保存目标 ${f(i.t.tm)} 亿，现在上涨空间 ${i.up>0?'+'+pp(i.up):'已到目标'}，赔率 ${fod(i.odds)}`:' · 还没有保存目标');
+}
+
+/* ---------- 表单 ---------- */
+function renderDims(){
+  $('dims').innerHTML=DIMS.map((d,i)=>{
+    const v=st.s[i];
+    return `<div class="dim"><div class="dh"><b>${d.k}</b><span>${v?`<strong>${v}</strong>${BW[band(v)]}`:'未选'}</span></div><div class="grps">`+
+      [0,1,2].map(g=>`<div class="grp"><i>${BW[g]}</i><div>`+[1,2,3].map(j=>{const n=g*3+j;return `<button type="button" class="sb b${g}${v===n?' on':''}" data-d="${i}" data-v="${n}" aria-pressed="${v===n}" aria-label="${d.k} ${n} 分">${n}</button>`}).join('')+'</div></div>').join('')+
+      `</div><p class="dg">${v?esc(d.g[band(v)]):'参考：'+esc(d.g[1])+'（4–6 分）'}</p></div>`;
+  }).join('');
+}
+function renderResult(){
+  const s=st.s;
+  if(s.some(v=>!v)){$('res').innerHTML='<div class="big">—</div><div><small>三个维度都选完后，显示均分和仓位</small></div><div class="pos"><b>—</b><small>仓位</small></div>';return}
+  const a=avgOf(s,C.w),p=posOf(a),eq=C.w.every(x=>x===C.w[0]);
+  const f=eq?`(${s.join(' + ')}) ÷ 3`:`(${s.map((v,i)=>v+'×'+fx(C.w[i],1)).join(' + ')}) ÷ ${fx(C.w.reduce((x,y)=>x+Math.max(0,y),0),1)}`;
+  $('res').innerHTML=`<div class="big">${fx(a,1)}</div><div><small>均分 · ${BW[band(Math.round(a))]}</small></div><div class="pos"><b>${fx(p,0)}%</b><small>仓位</small></div><div class="fx">${f} = ${fx(a,2)} → 仓位 ${fx(p,0)}%</div>`;
+}
+function renderInfo(){
+  const v=$('co').value.trim(),s=st.sel;
+  if(st.edit){const r=R.find(x=>x.id===st.edit);$('info').innerHTML=r?`修改记录：公司、记录价和日期保持 ${esc(sd(r.qd||r.d))} 时的数据`:'';$('man').hidden=true;return}
+  if(s){
+    const q=QT.get(s.code);
+    $('info').innerHTML=q?`<b>${esc(s.code.toUpperCase())}</b> · 现价 <b>${fx(q.price,2)}</b> · 总市值 <b>${fx(q.mcap,1)} 亿</b> · ${esc(qtTime(q.t))} 实时`:
+      s.loading?`<b>${esc(s.code.toUpperCase())}</b> · 正在获取实时行情…`:`<b>${esc(s.code.toUpperCase())}</b> · 实时行情没取到，可手动填写`;
+    $('man').hidden=!!q||!!s.loading;return;
+  }
+  $('man').hidden=!v;
+  $('info').textContent=!v?'':!S?'股票列表还没加载出来，可以手动填写市值和价格':'没有匹配到 A 股，可手动填写（不跟踪股价）';
+}
+function match(q){
+  if(!S||!q)return [];
+  q=q.toLowerCase();const out=[];
+  for(const x of S){if(x[1].toLowerCase().includes(q)||x[0].includes(q)||(x[2]&&x[2].startsWith(q))){out.push(x);if(out.length>=8)break}}
+  return out;
+}
+function showSug(){
+  const v=$('co').value.trim(),m=st.edit?[]:match(v),ul=$('sug');
+  st.hi=0;ul.hidden=!m.length;$('co').setAttribute('aria-expanded',String(!!m.length));
+  ul.innerHTML=m.map((x,i)=>`<li><button type="button" role="option" data-c="${esc(x[0])}" class="${i===0?'hi':''}"><span>${esc(x[1])}</span><small>${esc(x[0].toUpperCase())}</small></button></li>`).join('');
+}
+function findExact(v,loose){
+  v=v.trim().toLowerCase();if(!v)return null;
+  if(S){const x=S.find(q=>q[1].toLowerCase()===v||q[0]===v||q[0].slice(2)===v);if(x)return {code:x[0],name:x[1]}}
+  const g=guessCode(v);if(g)return {code:g,name:''};
+  if(loose&&S){const m=match(v);if(m.length===1)return {code:m[0][0],name:m[0][1]}}
+  return null;
+}
+async function choose(x,setText){
+  st.sel={code:x.code,name:x.name,loading:true};
+  if(setText&&x.name)$('co').value=x.name;
+  $('sug').hidden=true;$('co').setAttribute('aria-expanded','false');renderInfo();
+  try{await fetchQuotes([x.code])}catch(e){}
+  if(!st.sel||st.sel.code!==x.code)return;
+  const q=QT.get(x.code);st.sel.loading=false;
+  if(q){st.sel.name=q.name||st.sel.name;if(setText||!x.name)$('co').value=st.sel.name}
+  renderInfo();
+}
+function autoPick(loose){if(st.edit||st.sel)return;const x=findExact($('co').value,loose);if(x)choose(x,loose)}
+function resetForm(){
+  st.sel=null;st.s=[0,0,0];st.edit=null;
+  $('co').value='';$('co').disabled=false;$('note').value='';$('mmcap').value='';$('mprice').value='';
+  $('author').value=store.get('author');
+  $('ftitle').textContent='新增打分';$('fmsg').textContent='';$('save').textContent='保存记录';
+  $('sug').hidden=true;renderDims();renderResult();renderInfo();
+}
+function openForm(){$('form').classList.add('open');if(matchMedia('(max-width:959px)').matches){document.body.style.overflow='hidden';setTimeout(()=>{if(!st.edit&&!$('co').value)$('co').focus()},260)}}
+function closeForm(){$('form').classList.remove('open');document.body.style.overflow=''}
+
+async function save(){
+  const msg=t=>{$('fmsg').textContent=t};
+  if(!OK_DB){msg('数据库还没配置，暂时不能保存');return}
+  const s=st.s.slice();
+  if(s.some(v=>!v)){msg('三个维度都要选分数');return}
+  const note=$('note').value.trim().slice(0,500),author=$('author').value.trim().slice(0,20);
+  store.set('author',author);
+  $('save').disabled=true;msg('保存中…');
+  try{
+    if(st.edit){
+      await api('recs?id=eq.'+encodeURIComponent(st.edit),{method:'PATCH',body:JSON.stringify({s,note,et:Date.now()})});
+    }else{
+      const name=$('co').value.trim();
+      if(!name){msg('先输入公司名称');return}
+      if(!st.sel){const x=findExact(name,true);if(x)await choose(x,true)}
+      const x=st.sel,q=x&&QT.get(x.code);
+      if(x&&x.loading){msg('正在获取实时行情，请稍等再保存');return}
+      const data=q?{name:q.name||x.name||name,code:x.code,mcap:q.mcap,price:q.price,qd:qtDate(q.t)}:
+        {name:name.slice(0,40),code:'',mcap:num($('mmcap').value),price:num($('mprice').value),qd:today()};
+      Object.assign(data,{s,note,author,ts:Date.now(),d:today()});
+      await api('recs',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(data)});
+    }
+    toast('已保存');resetForm();closeForm();await loadAll();
+  }catch(e){msg('保存失败：'+e.message)}
+  finally{$('save').disabled=false}
+}
+
+/* ---------- 列表 ---------- */
+function groups(){
+  const m=new Map();
+  for(const r of R){const k=keyOf(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}
+  for(const a of m.values())a.sort((x,y)=>(y.ts||0)-(x.ts||0));
+  return m;
+}
+function spark(ser,p){
+  if(!ser||ser.length<2)return '<svg class="spark" aria-hidden="true"></svg>';
+  const v=ser.map(x=>x[1]),mn=Math.min(...v),mx=Math.max(...v),rg=mx-mn||1;
+  const pts=v.map((y,i)=>`${(i/(v.length-1)*100).toFixed(2)},${(28-(y-mn)/rg*26+1).toFixed(2)}`).join(' ');
+  return `<svg class="spark ${cls(p)}" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+function scChips(s){return DIMS.map((d,i)=>`<span class="sc b${band(s[i])}">${d.s}<b>${esc(s[i])}</b></span>`).join('')}
+function card(r,n){
+  const c=chg(r),a=avgR(r);
+  const px=c?`${spark(c.ser,c.p)}<div class="pv"><b class="${cls(c.p)}">${pct(c.p)}</b><span>${fx(r.price,2)} → ${fx(c.to,2)}</span></div>`:
+    `<div class="pv" style="text-align:left"><span>${r.code?'正在获取行情':'未跟踪股价'}${r.price>0?' · 记录价 '+fx(r.price,2):''}</span></div><div></div>`;
+  return `<button class="card" type="button" data-k="${esc(keyOf(r))}">
+    <div class="ct"><div><span class="nm">${esc(r.name)}</span><span class="cd">${r.code?esc(r.code.toUpperCase()):'手动录入'}</span></div><div class="av b${band(Math.round(a))}"><b>${fx(a,1)}</b><small>仓位 ${fx(posOf(a),0)}%</small></div></div>
+    <div class="scs">${scChips(sOf(r))}</div>
+    <div class="px">${px}</div>
+    ${tgHtml(r)}
+    <div class="meta"><span>${esc(sd(r.d||r.qd))} 记录</span>${r.author?`<span>${esc(r.author)}</span>`:''}${n>1?`<span>共 ${n} 次打分</span>`:''}</div>
+  </button>`;
+}
+function renderList(){
+  if(!loaded)return;
+  const g=groups(),q=st.q.toLowerCase();
+  const py=c=>{if(!S||!c)return '';const x=S.find(s=>s[0]===c);return x?x[2]:''};
+  const ok=r=>!q||r.name.toLowerCase().includes(q)||(r.code||'').includes(q)||py(r.code).startsWith(q);
+  let items=st.view==='co'?[...g.values()].map(a=>({r:a[0],n:a.length})):R.map(r=>({r,n:1}));
+  items=items.filter(x=>ok(x.r));
+  const key={ts:x=>x.r.ts||0,avg:x=>avgR(x.r),pos:x=>posR(x.r),chg:x=>{const c=chg(x.r);return c?c.p:-Infinity},tgup:x=>{const i=tgInfo(x.r);return i?i.up:-Infinity},odds:x=>{const i=tgInfo(x.r);return i&&isFinite(i.odds)?i.odds:-Infinity}}[st.sort];
+  items.sort((a,b)=>key(b)-key(a));
+  $('cards').innerHTML=items.map(x=>card(x.r,x.n)).join('');
+  $('empty').hidden=R.length>0||!OK_DB;
+  const lat=[...g.values()].map(a=>chg(a[0])).filter(Boolean);
+  const avgc=lat.length?lat.reduce((s,c)=>s+c.p,0)/lat.length:NaN;
+  $('sum').innerHTML=R.length?`${g.size} 家公司 · ${R.length} 条记录${lat.length?` · 最新一次记录以来平均 <b class="${cls(avgc)}">${pct(avgc)}</b>`:''}${q?` · 筛选出 ${items.length} 条`:''}`:(OK_DB?'':'数据库还没配置');
+}
+
+/* ---------- 详情 ---------- */
+function renderDetail(){
+  if(!st.det||$('det').hidden)return;
+  const a=groups().get(st.det);
+  if(!a){$('det').hidden=true;st.det=null;document.body.style.overflow='';return}
+  const r0=a[0],q=QT.get(r0.code),c0=chg(r0),first=a[a.length-1],cf=chg(first);
+  $('dtitle').textContent=r0.name;
+  $('dsub').textContent=(r0.code?r0.code.toUpperCase():'手动录入，不跟踪股价')+(q?` · 实时行情 ${qtTime(q.t)}`:'');
+  const k=[['最新均分',fx(avgR(r0),1),''],['当前仓位',fx(posR(r0),0)+'%',''],['现价',q?fx(q.price,2):'—',''],['总市值',q?fx(q.mcap,1)+' 亿':'—',''],
+    ['最新记录以来',c0?pct(c0.p):'—',c0?cls(c0.p):''],['首次记录以来',cf?pct(cf.p):'—',cf?cls(cf.p):'']];
+  $('dkpi').innerHTML=k.map(([l,v,c])=>`<div class="kpi"><small>${l}</small><b class="${c}">${v}</b></div>`).join('');
+  $('drecs').innerHTML='<h3>打分记录</h3>'+a.map(r=>{
+    const c=chg(r);
+    return `<div class="rrow"><div class="r1"><b>${esc(sd(r.d||r.qd))}</b>${r.author?`<span>${esc(r.author)}</span>`:''}${r.et?'<span class="r3">已修改</span>':''}<span class="chg ${c?cls(c.p):'fl'}">${c?pct(c.p):'—'}</span></div>
+      <div class="r2">${scChips(sOf(r))}<span class="ra">${fx(avgR(r),1)}</span><span>仓位 ${fx(posR(r),0)}%</span></div>
+      <div class="r3">记录价 ${r.price>0?fx(r.price,2):'—'} · 记录时市值 ${r.mcap>0?fx(r.mcap,1)+' 亿':'—'}${c?` · 现价 ${fx(c.to,2)}`:''}</div>
+      ${r.note?`<p class="rnote">${esc(r.note)}</p>`:''}
+      ${OK_DB?`<div><button class="lk" type="button" data-a="edit" data-id="${esc(r.id)}">修改</button><button class="lk" type="button" data-a="del" data-id="${esc(r.id)}">删除</button></div>`:''}</div>`;
+  }).join('');
+  updTg();drawChart();
+}
+function drawChart(){
+  const s=$('dsvg'),W=s.clientWidth,Hh=s.clientHeight;
+  if(!st.det||!W)return;
+  const a=groups().get(st.det)||[],code=a[0]&&a[0].code,ser=code?K.get(code):null;
+  if(!Array.isArray(ser)||ser.length<2){
+    s.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle">${code?'走势数据加载中…':'手动录入的公司没有行情数据'}</text>`;
+    $('dcap').textContent='';return;
+  }
+  const L=56,Rm=16,Tp=22,B=28,v=ser.map(x=>x[1]),mn=Math.min(...v),mx=Math.max(...v),pad=(mx-mn)*0.08||mx*0.02||1;
+  const lo=mn-pad,hi=mx+pad,X=i=>L+i/(ser.length-1)*(W-L-Rm),Y=y=>Tp+(hi-y)/(hi-lo)*(Hh-Tp-B);
+  const first=a[a.length-1],bi=Math.max(0,ser.findIndex(x=>x[0]>=(first.qd||first.d))),base=ser[bi][1],p=v[v.length-1]/base-1;
+  const col=p>0?'var(--up)':p<0?'var(--dn)':'var(--mute)';
+  let h=`<line x1="${L}" x2="${W-Rm}" y1="${Y(base)}" y2="${Y(base)}" stroke="var(--line)" stroke-dasharray="4 4"/>`;
+  h+=`<text x="${L-8}" y="${Y(mx)+4}" text-anchor="end">${fx(mx,2)}</text><text x="${L-8}" y="${Y(mn)+4}" text-anchor="end">${fx(mn,2)}</text>`;
+  h+=`<polyline points="${ser.map((x,i)=>X(i).toFixed(1)+','+Y(x[1]).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+  let lastX=-99;
+  for(const r of [...a].reverse()){
+    const i=ser.findIndex(x=>x[0]>=(r.qd||r.d));if(i<0)continue;
+    const x=X(i),y=Y(ser[i][1]);
+    h+=`<circle cx="${x}" cy="${y}" r="5" fill="var(--cob)" stroke="var(--panel)" stroke-width="2"/>`;
+    if(x-lastX>34){h+=`<text x="${x}" y="${Math.max(14,y-10)}" text-anchor="middle" style="fill:var(--ink)">${fx(avgR(r),1)}</text>`;lastX=x}
+  }
+  h+=`<text x="${L}" y="${Hh-6}">${esc(sd(ser[0][0]))}</text><text x="${W-Rm}" y="${Hh-6}" text-anchor="end">${esc(sd(ser[ser.length-1][0]))}</text>`;
+  if(W>=520&&ser.length>8){const m=Math.floor(ser.length/2);h+=`<text x="${X(m)}" y="${Hh-6}" text-anchor="middle">${esc(sd(ser[m][0]))}</text>`}
+  s.innerHTML=h;
+  $('dcap').textContent='前复权日收盘价；蓝点是每次打分，数字为当次均分；虚线为首次记录时的价格。';
+}
+const chartRO=new ResizeObserver(()=>drawChart());chartRO.observe($('dfig'));
+function openDetail(k){
+  st.det=k;$('det').hidden=false;document.body.style.overflow='hidden';renderDetail();initTg();$('dclose').focus();
+  const a=groups().get(k);if(a&&validCode(a[0].code))fetchQuotes([a[0].code]).then(()=>{renderDetail();updTg()}).catch(()=>{});
+}
+function closeDetail(){$('det').hidden=true;st.det=null;document.body.style.overflow=''}
+
+/* ---------- 规则 ---------- */
+function renderGuide(){
+  $('guide').innerHTML='<thead><tr><th>维度</th><th>1–3 差</th><th>4–6 一般</th><th>7–9 好</th></tr></thead><tbody>'+
+    DIMS.map(d=>`<tr><td><b>${d.k}</b></td>${d.g.map(t=>`<td>${esc(t)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+}
+function renderCfg(){
+  const b=[...C.bands].sort((x,y)=>y[0]-x[0]),ed=OK_DB;
+  const w=DIMS.map((d,i)=>ed?`<label>${d.s}<span class="in"><input id="w${i}" type="number" step="any" min="0" value="${+C.w[i]}" aria-label="${d.k}权重"></span></label>`:`<span>${d.s} × ${fx(C.w[i],1)}</span>`).join('');
+  const rows=b.map(([t,p],i)=>`<tr><td>均分 ≥ ${ed?`<span class="in" style="display:inline-flex"><input id="bt${i}" type="number" step="any" value="${+t}" aria-label="门槛"></span>`:fx(t,1)}</td><td>仓位 ${ed?`<span class="in" style="display:inline-flex"><input id="bp${i}" type="number" step="any" min="0" value="${+p}" aria-label="仓位"><em>%</em></span>`:fx(p,0)+'%'}</td></tr>`).join('');
+  $('cfg').innerHTML=`<p class="cnote" style="margin:0 0 10px">均分 = 三个分数按权重加权平均；按均分落在哪一档决定仓位。</p><div class="wrow">${w}</div><div class="scroll"><table class="bt"><tbody>${rows}</tbody></table></div>`+
+    (ed?`<label class="lab" for="pass">管理口令（改规则时需要）</label><input id="pass" type="text" autocomplete="off" placeholder="输入管理口令"><div class="acts"><button class="btn pri" id="cfgS" type="button">保存规则</button><button class="btn" id="cfgR" type="button">恢复默认</button></div>`:'')+
+    `<p class="cnote">修改规则需要管理口令。修改后，所有记录（包括历史记录）都按新规则重新计算均分和仓位。打分记录和目标市值任何人都能修改、删除，数据每天自动备份到 GitHub 仓库。</p>`;
+}
+async function saveCfg(reset){
+  const pass=$('pass').value;
+  if(!pass){toast('请先输入管理口令');return}
+  let c;
+  if(reset)c=clone(DEFC);
+  else{const b=[...C.bands].sort((x,y)=>y[0]-x[0]);c={w:[0,1,2].map(i=>Math.max(0,num($('w'+i).value))),bands:b.map((x,i)=>[num($('bt'+i).value),Math.max(0,num($('bp'+i).value))])}}
+  try{await api('rpc/save_config',{method:'POST',body:JSON.stringify({p_pass:pass,p_w:c.w,p_bands:c.bands})});toast('规则已保存');await loadAll()}
+  catch(e){toast(/passcode/i.test(e.message)?'管理口令不对':'保存失败：'+e.message)}
+}
+
+/* ---------- 通用 ---------- */
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},2400)}
+function banner(t){$('bannerT').textContent=t;$('banner').hidden=!t}
+
+$('dims').addEventListener('click',e=>{const b=e.target.closest('.sb');if(!b)return;st.s[+b.dataset.d]=+b.dataset.v;renderDims();renderResult()});
+$('co').addEventListener('input',()=>{st.sel=null;showSug();autoPick(false);renderInfo()});
+$('co').addEventListener('blur',()=>setTimeout(()=>{if(!st.edit&&!st.sel){autoPick(true)}},200));
+$('co').addEventListener('keydown',e=>{
+  const bs=[...$('sug').querySelectorAll('button')];if($('sug').hidden||!bs.length)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();st.hi=(st.hi+(e.key==='ArrowDown'?1:bs.length-1))%bs.length;bs.forEach((b,i)=>b.classList.toggle('hi',i===st.hi))}
+  else if(e.key==='Enter'){e.preventDefault();const x=S.find(s=>s[0]===bs[st.hi].dataset.c);if(x)choose({code:x[0],name:x[1]},true)}
+  else if(e.key==='Escape'){$('sug').hidden=true}
+});
+$('sug').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=S.find(s=>s[0]===b.dataset.c);if(x)choose({code:x[0],name:x[1]},true)});
+document.addEventListener('click',e=>{if(!e.target.closest('.cobox'))$('sug').hidden=true});
+$('save').addEventListener('click',save);
+$('freset').addEventListener('click',resetForm);
+$('fab').addEventListener('click',()=>{if(st.edit)resetForm();openForm()});
+$('fclose').addEventListener('click',closeForm);
+$('q').addEventListener('input',e=>{st.q=e.target.value.trim();renderList()});
+$('view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.view=b.dataset.v;[...$('view').children].forEach(x=>x.classList.toggle('on',x===b));renderList()});
+$('sort').addEventListener('change',e=>{st.sort=e.target.value;renderList()});
+$('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openDetail(c.dataset.k)});
+$('dclose').addEventListener('click',closeDetail);
+$('det').addEventListener('click',e=>{if(e.target===$('det'))closeDetail()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('cfm').hidden)$('cfm').hidden=true;else if(!$('det').hidden)closeDetail();else if($('form').classList.contains('open'))closeForm()});
+$('drescore').addEventListener('click',()=>{
+  const a=groups().get(st.det);if(!a)return;const r=a[0];
+  resetForm();st.s=sOf(r);
+  if(validCode(r.code))choose({code:r.code,name:r.name},true);else{$('co').value=r.name;renderInfo()}
+  renderDims();renderResult();closeDetail();openForm();$('fmsg').textContent='已带入上次的分数，调整后保存为新记录';
+});
+$('drecs').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;const r=R.find(x=>x.id===b.dataset.id);if(!r)return;
+  if(b.dataset.a==='edit'){
+    resetForm();st.edit=r.id;st.s=sOf(r);
+    $('co').value=r.name;$('co').disabled=true;$('note').value=r.note||'';$('ftitle').textContent='修改记录';$('save').textContent='保存修改';
+    renderDims();renderResult();renderInfo();closeDetail();openForm();
+  }else{pend=r.id;$('cfm').hidden=false;$('cfmN').focus()}
+});
+$('upr').addEventListener('input',e=>{st.tgUp=niceUp(toV(+e.target.value,UP));updTg()});
+$('dnr').addEventListener('input',e=>{st.tgDn=niceDn(toV(+e.target.value,DN));updTg()});
+$('tgsave').addEventListener('click',async()=>{
+  const a=groups().get(st.det);if(!a||!OK_DB)return;const r0=a[0],m=curM(r0);if(!(m>0))return;
+  const data={key:keyOf(r0),name:r0.name,code:r0.code||'',tm:+(m*(1+st.tgUp/100)).toFixed(2),fm:+(m*(1-st.tgDn/100)).toFixed(2),bm:+m.toFixed(2),up:st.tgUp,dn:st.tgDn,author:store.get('author'),ts:Date.now()};
+  try{await api('targets?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(data)});toast('目标已保存');await loadAll()}catch(e){toast('保存失败：'+e.message)}
+});
+$('tgclear').addEventListener('click',async()=>{
+  const a=groups().get(st.det);if(!a||!OK_DB)return;
+  try{await api('targets?key=eq.'+encodeURIComponent(keyOf(a[0])),{method:'DELETE'});toast('目标已清除');await loadAll();initTg()}catch(e){toast('清除失败：'+e.message)}
+});
+$('cfmN').addEventListener('click',()=>{$('cfm').hidden=true;pend=null});
+$('cfmY').addEventListener('click',async()=>{
+  const id=pend;$('cfm').hidden=true;pend=null;if(!id)return;
+  try{await api('recs?id=eq.'+encodeURIComponent(id),{method:'DELETE'});toast('已删除');await loadAll()}catch(e){toast('删除失败：'+e.message)}
+});
+$('cfg').addEventListener('click',e=>{if(e.target.id==='cfgS')saveCfg(false);if(e.target.id==='cfgR')saveCfg(true)});
+
+resetForm();renderGuide();renderCfg();
+fetch('stocks.json').then(r=>r.json()).then(j=>{S=(j&&Array.isArray(j.list)?j.list:[]).filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string');renderInfo();renderList()}).catch(()=>{});
+if(!OK_DB){loaded=true;$('empty').hidden=true;banner('共享数据库还没配置好：现在可以试算均分和仓位、查看实时行情，但不能保存。');renderList();refreshQuotes()}
+else{
+  $('sum').textContent='正在读取共享记录…';
+  loadAll();
+  setInterval(()=>{if(document.visibilityState==='visible')loadAll()},30000);
+  setInterval(()=>{if(document.visibilityState==='visible')refreshQuotes()},60000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadAll()}});
+}
+}
+</script>
+</body>
+</html>
