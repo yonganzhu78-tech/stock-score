@@ -83,6 +83,56 @@ button:focus-visible{outline:2px solid var(--cobt);outline-offset:2px}
 .tools select{width:auto}
 .sum{font-size:13px;color:var(--mute);margin:4px 0 12px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs button{height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mute);font:600 15px Inter,"Noto Sans SC",sans-serif;cursor:pointer}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--cob)}
+.pf,.todo,.rvc{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel);margin-bottom:12px}
+.pfh{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+.pft{font-size:14px;color:var(--mute)}
+.pft b{font:600 24px "Space Grotesk",sans-serif;color:var(--ink);margin:0 2px}
+.pft b.over{color:var(--up)}
+.pfcap{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.pfcap .in{width:8.5em;height:40px}
+.pfbar{position:relative;display:flex;height:18px;border-radius:6px;overflow:hidden;background:var(--pale);margin:12px 0 8px}
+.pfbar i{display:block;height:100%;border-right:2px solid var(--panel)}
+.pfbar .lim{position:absolute;top:0;bottom:0;width:3px;background:var(--up);border:0}
+.pflg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px}
+.pflg button{border:0;background:none;padding:0;color:var(--ink);font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:32px}
+.pflg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.pflg small{color:var(--mute);font-size:12px}
+.pfw{font-size:13px;color:var(--up);margin:6px 0 0}
+.todo h3,.pf h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.todo h3 span{background:var(--up);color:#fff;border-radius:10px;padding:0 8px;font-size:12px;line-height:20px}
+.todo h3 span.z{background:var(--b0b);color:var(--b0f)}
+.tdl{margin-top:4px}
+.td{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;padding:6px 0;cursor:pointer}
+.td:first-child{border-top:0}
+.tag{flex:none;font-size:12px;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.tag.t1{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up)}
+.tag.t2{background:color-mix(in srgb,var(--dn) 14%,transparent);color:var(--dn)}
+.tag.t3{background:var(--b0b);color:var(--b0f)}
+.td em{margin-left:auto;font-style:normal;color:var(--mute);font-size:13px;white-space:nowrap}
+.tdnone{font-size:13px;color:var(--mute);margin:6px 0 0}
+.tdset{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.tdset .in{width:5em;height:36px}
+.rvc h3{margin:0 0 6px}
+.rvctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px}
+.rvctl label{display:flex;align-items:center;gap:6px}
+.rvctl select{width:auto}
+.rvnote{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gb{display:grid;grid-template-columns:4.2em minmax(0,1fr) 4.6em 7.2em;gap:8px;align-items:center;font-size:14px;padding:5px 0}
+.gb .bw{position:relative;height:18px;background:var(--pale);border-radius:4px}
+.gb .bw i{position:absolute;top:0;bottom:0;border-radius:3px}
+.gb .bw s{position:absolute;top:-3px;bottom:-3px;left:50%;width:1px;background:var(--mute)}
+.gb b{text-align:right;font-family:"Space Grotesk",sans-serif;white-space:nowrap}
+.gb small{color:var(--mute);text-align:right;white-space:nowrap;font-size:12px}
+.sc3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sct{font-size:14px;font-weight:600;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px}
+.sct span{font-weight:400;color:var(--mute);font-size:13px;white-space:nowrap}
+.scf{position:relative;height:210px}
+.scf>svg{position:absolute;inset:0;width:100%;height:100%}
+.scf svg text{font:12px Inter,"Noto Sans SC",sans-serif;fill:var(--mute)}
+@media(max-width:760px){.sc3{grid-template-columns:minmax(0,1fr)}}
 .card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel);cursor:pointer;display:grid;gap:10px;text-align:left;color:var(--ink);font:inherit;width:100%}
 .card:hover{border-color:var(--cobt)}
 .ct{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -226,6 +276,10 @@ th{font-weight:500;color:var(--mute);font-size:13px}
   </section>
 
   <section aria-label="记录">
+    <div class="tabs" id="tabs" role="tablist"><button type="button" role="tab" data-t="list" class="on" aria-selected="true">记录</button><button type="button" role="tab" data-t="review" aria-selected="false">复盘</button></div>
+    <div id="tabList">
+    <div class="pf" id="pf" hidden></div>
+    <div class="todo" id="todo" hidden></div>
     <div class="tools">
       <input id="q" type="search" placeholder="搜索已记录的公司" aria-label="搜索">
       <div class="seg" id="view"><button type="button" data-v="co" class="on">按公司</button><button type="button" data-v="all">全部记录</button></div>
@@ -234,6 +288,20 @@ th{font-weight:500;color:var(--mute);font-size:13px}
     <p class="sum" id="sum">正在连接共享记录…</p>
     <div class="cards" id="cards"></div>
     <div class="empty" id="empty" hidden><b>还没有记录</b>点「打分」，输入公司名称，给三个维度各选一个分数，保存后打开链接的人都能看到。</div>
+    </div>
+    <div id="tabReview" hidden>
+      <div class="rvc">
+        <h3>打分有效性复盘</h3>
+        <div class="rvctl">
+          <label>比较基准 <select id="rvb"><option value="sh000300">沪深300</option><option value="sz399006">创业板指</option><option value="sh000852">中证1000</option><option value="">不扣除大盘</option></select></label>
+          <label>持有期 <select id="rvh"><option value="now">记录至今</option><option value="20">20 个交易日</option><option value="60">60 个交易日</option><option value="120">120 个交易日</option></select></label>
+        </div>
+        <div class="kpis" id="rvkpi"></div>
+        <p class="rvnote" id="rvnote"></p>
+      </div>
+      <div class="rvc"><h3>按均分分组</h3><p class="rvnote" style="margin:0 0 8px">每组的平均超额收益（个股涨跌减去基准同期涨跌）和跑赢基准的比例。分数有效的话，分数越高的组收益应越高。</p><div id="rvg"></div></div>
+      <div class="rvc"><h3>单个维度和收益的关系</h3><p class="rvnote" style="margin:0 0 10px">每个点是一条打分记录：横轴是这个维度的分数，纵轴是超额收益，斜线是趋势线。r 是相关系数，范围 −1 到 1，越接近 1 说明这个维度越能预测收益，接近 0 说明基本无关。</p><div class="sc3" id="rvs"></div></div>
+    </div>
   </section>
 </main>
 
@@ -309,7 +377,7 @@ const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},
 
 let C=clone(DEFC),S=null,R=[],T=new Map(),loaded=false,pend=null,toastT=0,qTime='';
 const QT=new Map(),K=new Map(),Kwant=new Map();
-const st={sel:null,s:[0,0,0],edit:null,view:'co',sort:'ts',q:'',det:null,hi:0,tgUp:50,tgDn:15};
+const st={sel:null,s:[0,0,0],edit:null,view:'co',sort:'ts',q:'',det:null,hi:0,tgUp:50,tgDn:15,tab:'list'};
 const OK_DB=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPA_URL)&&SUPA_KEY.length>20&&!SUPA_KEY.startsWith('__');
 
 /* ---------- 数据库（Supabase REST） ---------- */
@@ -558,7 +626,7 @@ function card(r,n){
   const px=c?`${spark(c.ser,c.p)}<div class="pv"><b class="${cls(c.p)}">${pct(c.p)}</b><span>${fx(r.price,2)} → ${fx(c.to,2)}</span></div>`:
     `<div class="pv" style="text-align:left"><span>${r.code?'正在获取行情':'未跟踪股价'}${r.price>0?' · 记录价 '+fx(r.price,2):''}</span></div><div></div>`;
   return `<button class="card" type="button" data-k="${esc(keyOf(r))}">
-    <div class="ct"><div><span class="nm">${esc(r.name)}</span><span class="cd">${r.code?esc(r.code.toUpperCase()):'手动录入'}</span></div><div class="av b${band(Math.round(a))}"><b>${fx(a,1)}</b><small>仓位 ${fx(posOf(a),0)}%</small></div></div>
+    <div class="ct"><div><span class="nm">${esc(r.name)}</span><span class="cd">${r.code?esc(r.code.toUpperCase()):'手动录入'}</span></div><div class="av b${band(Math.round(a))}"><b>${fx(a,1)}</b><small>仓位 ${fx(posOf(a),0)}%</small>${capW()>0&&posOf(a)>0?`<small>≈ ${fx(capW()*posOf(a)/100,1)} 万</small>`:''}</div></div>
     <div class="scs">${scChips(sOf(r))}</div>
     <div class="px">${px}</div>
     ${tgHtml(r)}
@@ -579,6 +647,7 @@ function renderList(){
   const lat=[...g.values()].map(a=>chg(a[0])).filter(Boolean);
   const avgc=lat.length?lat.reduce((s,c)=>s+c.p,0)/lat.length:NaN;
   $('sum').innerHTML=R.length?`${g.size} 家公司 · ${R.length} 条记录${lat.length?` · 最新一次记录以来平均 <b class="${cls(avgc)}">${pct(avgc)}</b>`:''}${q?` · 筛选出 ${items.length} 条`:''}`:(OK_DB?'':'数据库还没配置');
+  renderPf();renderTodo();if(st.tab==='review')renderReview();
 }
 
 /* ---------- 详情 ---------- */
@@ -716,6 +785,143 @@ $('cfmY').addEventListener('click',async()=>{
   try{await api('recs?id=eq.'+encodeURIComponent(id),{method:'DELETE'});toast('已删除');await loadAll()}catch(e){toast('删除失败：'+e.message)}
 });
 $('cfg').addEventListener('click',e=>{if(e.target.id==='cfgS')saveCfg(false);if(e.target.id==='cfgR')saveCfg(true)});
+
+/* ---------- 组合仓位汇总 ---------- */
+const capW=()=>num(store.get('cap'));
+const PAL=['#1240e0','#5b7fff','#0b2a9c','#8da4ff','#3352d6','#b3c3ff'];
+function renderPf(){
+  const el=$('pf');
+  if(!loaded||!R.length){el.hidden=true;return}
+  if(document.activeElement&&document.activeElement.id==='capIn')return;
+  const all=[...groups().values()].map(a=>({r:a[0],p:posR(a[0])}));
+  const it=all.filter(x=>x.p>0).sort((a,b)=>b.p-a.p),zero=all.length-it.length;
+  const tot=it.reduce((x,y)=>x+y.p,0),sc=Math.max(100,tot),cap=capW();
+  const amt=p=>cap>0?` · ≈ ${fx(cap*p/100,1)} 万`:'';
+  el.hidden=false;
+  el.innerHTML=`<div class="pfh"><h3>组合仓位</h3><label class="pfcap">总资金<span class="in"><input id="capIn" type="number" inputmode="decimal" min="0" step="any" value="${cap>0?cap:''}" placeholder="可选"><em>万</em></span></label></div>
+    <div class="pft">建议仓位合计<b class="${tot>100?'over':''}">${fx(tot,0)}%</b>${tot>100?`，超出 ${fx(tot-100,0)}%`:`，现金 ${fx(100-tot,0)}%`}${amt(Math.min(tot,100))} · ${it.length} 家有仓位${zero?`，${zero} 家为 0`:''}</div>
+    <div class="pfbar" aria-hidden="true">${it.map((x,i)=>`<i style="width:${x.p/sc*100}%;background:${PAL[i%PAL.length]}"></i>`).join('')}${tot>100?`<i class="lim" style="position:absolute;left:calc(${100/sc*100}% - 1px)"></i>`:''}</div>
+    <div class="pflg">${it.map((x,i)=>`<button type="button" data-k="${esc(keyOf(x.r))}"><i style="background:${PAL[i%PAL.length]}"></i>${esc(x.r.name)} <small>${fx(x.p,0)}%${amt(x.p)}</small></button>`).join('')}</div>
+    ${tot>100?'<p class="pfw">建议仓位合计超过 100%：需要按比例缩减，或者提高仓位档位的门槛。</p>':''}`;
+}
+
+/* ---------- 待处理提醒 ---------- */
+const todoDays=()=>num(store.get('todoDays'))||30;
+const neg=x=>pp(x).replace('-','−');
+function renderTodo(){
+  const el=$('todo');
+  if(!loaded||!R.length){el.hidden=true;return}
+  if(document.activeElement&&document.activeElement.id==='tdDays')return;
+  const days=todoDays(),now=Date.now(),L=[];
+  for(const a of groups().values()){
+    const r=a[0],k=keyOf(r),i=tgInfo(r);
+    if(i){
+      if(i.up<=0)L.push({o:0,t:1,lab:'已到目标',r,txt:`上涨空间 ${neg(i.up)}`});
+      else if(i.up<0.1)L.push({o:2,t:1,lab:'接近目标',r,txt:`上涨空间 +${pp(i.up)}`});
+      if(i.dn<=0)L.push({o:1,t:2,lab:'已跌破下跌位',r,txt:`已跌破 ${pp(-i.dn)}`});
+      else if(i.dn<0.05)L.push({o:3,t:2,lab:'接近下跌位',r,txt:`下跌空间 −${pp(i.dn)}`});
+    }
+    const age=Math.floor((now-(r.ts||now))/86400000);
+    if(age>days)L.push({o:4,t:3,lab:'超期未复评',r,txt:`${age} 天没重新打分`});
+  }
+  L.sort((a,b)=>a.o-b.o);
+  el.hidden=false;
+  el.innerHTML=`<h3>待处理 <span class="${L.length?'':'z'}">${L.length}</span></h3>`+
+    (L.length?`<div class="tdl">${L.map(x=>`<button type="button" class="td" data-k="${esc(keyOf(x.r))}"><span class="tag t${x.t}">${x.lab}</span><span>${esc(x.r.name)}</span><em>${x.txt}</em></button>`).join('')}</div>`:'<p class="tdnone">没有需要处理的公司。股价到达目标市值或跌破下跌位、接近这两个位置，或者太久没重新打分时，会出现在这里。</p>')+
+    `<div class="tdset">超过<span class="in"><input id="tdDays" type="number" inputmode="numeric" min="1" step="1" value="${days}" aria-label="提醒天数"></span>天没重新打分就提醒 · 接近目标指上涨空间小于 10%，接近下跌位指下跌空间小于 5%</div>`;
+}
+
+/* ---------- 复盘：打分有效性 ---------- */
+function retSeg(ser,qd,h){
+  if(!Array.isArray(ser)||ser.length<2)return null;
+  const i0=ser.findIndex(x=>x[0]>=qd);if(i0<0)return null;
+  const i1=h==='now'?ser.length-1:i0+(+h);
+  if(i1>=ser.length||i1<=i0)return null;
+  return {r:ser[i1][1]/ser[i0][1]-1,d0:ser[i0][0],d1:ser[i1][0]};
+}
+function benchRet(b,d0,d1){
+  if(!Array.isArray(b)||!b.length)return null;
+  const a=b.findIndex(x=>x[0]>=d0);let e=-1;
+  for(let i=b.length-1;i>=0;i--)if(b[i][0]<=d1){e=i;break}
+  if(a<0||e<0)return null;
+  return e<=a?0:b[e][1]/b[a][1]-1;
+}
+async function ensureBench(code){
+  if(!code||!R.length)return;
+  const q=R.map(r=>r.qd||r.d).filter(Boolean).sort()[0]||today();
+  const d=new Date(q+'T00:00:00');d.setDate(d.getDate()-10);const start=ymd(d);
+  if(K.has(code)&&Kwant.get(code)<=start)return;
+  Kwant.set(code,start);
+  try{await loadKline(code,start)}catch(e){}
+  renderReview();
+}
+function corr(xs,ys){
+  const n=xs.length;if(n<3)return NaN;
+  const mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;
+  let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){const dx=xs[i]-mx,dy=ys[i]-my;sxy+=dx*dy;sxx+=dx*dx;syy+=dy*dy}
+  return sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):NaN;
+}
+function reviewObs(){
+  const b=$('rvb').value,h=$('rvh').value,bs=b?K.get(b):null,out=[];let young=0,manual=0,nodata=0;
+  for(const r of R){
+    if(!validCode(r.code)){manual++;continue}
+    const ser=K.get(r.code);if(!ser){nodata++;continue}
+    const seg=retSeg(ser,r.qd||r.d,h);if(!seg){young++;continue}
+    const rb=b?benchRet(bs,seg.d0,seg.d1):0;if(rb===null){nodata++;continue}
+    out.push({r,s:sOf(r),a:avgR(r),ret:seg.r,ex:seg.r-rb});
+  }
+  return {out,young,manual,nodata,b,h};
+}
+const GB=[[8,99,'≥ 8'],[7,8,'7–8'],[6,7,'6–7'],[5,6,'5–6'],[4,5,'4–5'],[0,4,'< 4']];
+function renderReview(){
+  if(st.tab!=='review')return;
+  const {out,young,manual,nodata,b,h}=reviewObs(),n=out.length,bn=$('rvb').selectedOptions[0].textContent;
+  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN;
+  const ex=out.map(o=>o.ex),hi=out.filter(o=>o.a>=7).map(o=>o.ex),lo=out.filter(o=>o.a<5).map(o=>o.ex);
+  const lbl=b?'超额收益':'收益';
+  const k=[['有效样本',n+' 条',''],['平均'+lbl,pct(mean(ex)),cls(mean(ex))],['跑赢'+(b?bn:'0')+'的比例',n?fx(ex.filter(x=>x>0).length/n*100,0)+'%':'—',''],
+    ['均分≥7 减 均分<5',hi.length&&lo.length?pct(mean(hi)-mean(lo)):'—',hi.length&&lo.length?cls(mean(hi)-mean(lo)):'']];
+  $('rvkpi').innerHTML=k.map(([l,v,c])=>`<div class="kpi"><small>${l}</small><b class="${c}">${v}</b></div>`).join('');
+  const skip=[young?`${young} 条记录时间还不够所选持有期`:'',nodata?`${nodata} 条行情还没加载到`:'',manual?`${manual} 条手动录入的公司没有行情`:''].filter(Boolean);
+  $('rvnote').textContent=(n<30?`有效样本只有 ${n} 条，太少，下面的结果只能看个大概；一般要 30 条以上才有参考价值，越多越可靠。`:`共 ${n} 条有效样本。`)+(skip.length?' 未计入：'+skip.join('；')+'。':'')+(b?` 超额收益 = 个股涨跌 − ${bn}同期涨跌（前复权日收盘价）。`:'');
+  const gs=GB.map(([lo,hi,l])=>{const a=out.filter(o=>o.a>=lo&&o.a<hi).map(o=>o.ex);return {l,n:a.length,m:mean(a),w:a.length?a.filter(x=>x>0).length/a.length:NaN}});
+  const mx=Math.max(0.01,...gs.filter(g=>g.n).map(g=>Math.abs(g.m)));
+  $('rvg').innerHTML=gs.map(g=>{
+    if(!g.n)return `<div class="gb"><span>${g.l}</span><div class="bw"><s></s></div><b class="fl">—</b><small>无记录</small></div>`;
+    const w=Math.abs(g.m)/mx*50,pos=g.m>=0;
+    return `<div class="gb"><span>${g.l}</span><div class="bw"><s></s><i style="${pos?'left:50%':'left:'+(50-w)+'%'};width:${w}%;background:${pos?'var(--up)':'var(--dn)'}"></i></div><b class="${cls(g.m)}">${pct(g.m)}</b><small>跑赢 ${fx(g.w*100,0)}% · ${g.n} 条</small></div>`;
+  }).join('');
+  $('rvs').innerHTML=DIMS.map((d,i)=>{const r=corr(out.map(o=>o.s[i]),ex);return `<div><p class="sct">${d.k}<span>r = ${isFinite(r)?fx(r,2):'—'}</span></p><div class="scf"><svg id="scs${i}" role="img" aria-label="${d.k}与${lbl}散点图"></svg></div></div>`}).join('');
+  requestAnimationFrame(()=>DIMS.forEach((d,i)=>drawScatter($('scs'+i),out.map(o=>o.s[i]),ex)));
+}
+function drawScatter(s,xs,ys){
+  if(!s)return;const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;
+  const L=46,Rm=8,Tp=8,B=22,n=xs.length;
+  if(!n){s.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle">还没有有效样本</text>`;return}
+  const m=Math.max(0.05,...ys.map(Math.abs))*1.1,X=v=>L+(v-1)/8*(W-L-Rm),Y=v=>Tp+(m-v)/(2*m)*(Hh-Tp-B);
+  let h=`<line x1="${L}" x2="${W-Rm}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="4 4"/>`;
+  h+=`<text x="${L-6}" y="${Y(m)+10}" text-anchor="end">${pct(m)}</text><text x="${L-6}" y="${Y(0)+4}" text-anchor="end">0</text><text x="${L-6}" y="${Y(-m)}" text-anchor="end">${pct(-m)}</text>`;
+  for(const t of (W<260?[1,5,9]:[1,2,3,4,5,6,7,8,9]))h+=`<text x="${X(t)}" y="${Hh-6}" text-anchor="middle">${t}</text>`;
+  h+=xs.map((x,i)=>{const j=((i*2654435761>>>0)%100/100-0.5)*0.36;return `<circle cx="${X(x+j).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="4" fill="${ys[i]>=0?'var(--up)':'var(--dn)'}" fill-opacity=".65"/>`}).join('');
+  const mx_=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;let sxy=0,sxx=0;
+  for(let i=0;i<n;i++){sxy+=(xs[i]-mx_)*(ys[i]-my);sxx+=(xs[i]-mx_)**2}
+  if(n>=3&&sxx>0){const k=sxy/sxx,c=my-k*mx_,f=x=>clamp(k*x+c,-m,m);h+=`<line x1="${X(1)}" y1="${Y(f(1))}" x2="${X(9)}" y2="${Y(f(9))}" stroke="var(--cob)" stroke-width="2"/>`}
+  s.innerHTML=h;
+}
+const reviewRO=new ResizeObserver(()=>{if(st.tab==='review')renderReview()});reviewRO.observe($('tabReview'));
+
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-t]');if(!b)return;st.tab=b.dataset.t;
+  [...$('tabs').children].forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});
+  $('tabList').hidden=st.tab!=='list';$('tabReview').hidden=st.tab!=='review';
+  if(st.tab==='review'){renderReview();ensureBench($('rvb').value);loadKlines()}
+});
+$('rvb').addEventListener('change',()=>{renderReview();ensureBench($('rvb').value)});
+$('rvh').addEventListener('change',renderReview);
+$('pf').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)openDetail(b.dataset.k)});
+$('pf').addEventListener('change',e=>{if(e.target.id==='capIn'){store.set('cap',String(Math.max(0,num(e.target.value))||''));renderList()}});
+$('todo').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)openDetail(b.dataset.k)});
+$('todo').addEventListener('change',e=>{if(e.target.id==='tdDays'){store.set('todoDays',String(Math.max(1,Math.round(num(e.target.value)))||30));renderTodo()}});
 
 resetForm();renderGuide();renderCfg();
 fetch('stocks.json').then(r=>r.json()).then(j=>{S=(j&&Array.isArray(j.list)?j.list:[]).filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string');renderInfo();renderList()}).catch(()=>{});
