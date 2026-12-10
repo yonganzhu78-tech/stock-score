@@ -18,10 +18,10 @@ jobs:
           H=(-H "apikey: $KEY"); case "$KEY" in eyJ*) H+=(-H "Authorization: Bearer $KEY");; esac
           mkdir -p backup
           D=$(TZ=Asia/Shanghai date +%F)
-          for t in recs targets config; do curl -fsS "${H[@]}" "$URL/rest/v1/$t?select=*" -o "/tmp/$t.json"; done
+          for t in recs targets config pauses; do curl -fsS "${H[@]}" "$URL/rest/v1/$t?select=*" -o "/tmp/$t.json"; done
           python3 - "$D" <<'PY'
           import json, sys
-          d = {t: json.load(open(f'/tmp/{t}.json', encoding='utf-8')) for t in ['recs', 'targets', 'config']}
+          d = {t: json.load(open(f'/tmp/{t}.json', encoding='utf-8')) for t in ['recs', 'targets', 'config', 'pauses']}
           for name in (f'backup/{sys.argv[1]}.json', 'backup/latest.json'):
               json.dump(d, open(name, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
           print(len(d['recs']), 'records,', len(d['targets']), 'targets')

@@ -135,6 +135,13 @@ button:focus-visible{outline:2px solid var(--cobt);outline-offset:2px}
 @media(max-width:760px){.sc3{grid-template-columns:minmax(0,1fr)}}
 .card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel);cursor:pointer;display:grid;gap:10px;text-align:left;color:var(--ink);font:inherit;width:100%}
 .card:hover{border-color:var(--cobt)}
+.card:focus-visible{outline:2px solid var(--cobt);outline-offset:2px}
+.card.off{background:var(--pale);border-style:dashed}
+.card.off .nm,.card.off .av b{color:var(--mute)}
+.pz{margin-left:auto;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 13px Inter,"Noto Sans SC",sans-serif;cursor:pointer}
+.pz:hover{border-color:var(--ink)}
+.pzt{font-size:12px;color:var(--mute)}
+.pzh{grid-column:1/-1;font-size:15px;margin:14px 0 0;color:var(--mute);font-weight:600}
 .ct{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .nm{font-weight:600;font-size:17px;line-height:1.25}
 .cd{display:block;font-size:12px;color:var(--mute);letter-spacing:.02em}
@@ -155,7 +162,7 @@ button:focus-visible{outline:2px solid var(--cobt);outline-offset:2px}
 .pv b{font:600 18px/1.1 "Space Grotesk",sans-serif;display:block}
 .pv span{font-size:12px;color:var(--mute)}
 .up{color:var(--up)}.dn{color:var(--dn)}.fl{color:var(--mute)}
-.meta{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
+.meta{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .tg{display:grid;gap:6px}
 .tgl{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;align-items:baseline;color:var(--mute)}
 .tgl b{color:var(--ink);font-family:"Space Grotesk",sans-serif}
@@ -295,6 +302,7 @@ th{font-weight:500;color:var(--mute);font-size:13px}
         <div class="rvctl">
           <label>比较基准 <select id="rvb"><option value="sh000300">沪深300</option><option value="sz399006">创业板指</option><option value="sh000852">中证1000</option><option value="">不扣除大盘</option></select></label>
           <label>持有期 <select id="rvh"><option value="now">记录至今</option><option value="20">20 个交易日</option><option value="60">60 个交易日</option><option value="120">120 个交易日</option></select></label>
+          <label><input type="checkbox" id="rvp"> 包含已暂停的股票</label>
         </div>
         <div class="kpis" id="rvkpi"></div>
         <p class="rvnote" id="rvnote"></p>
@@ -337,7 +345,7 @@ th{font-weight:500;color:var(--mute);font-size:13px}
   </div>
   <div class="fig" id="dfig"><svg id="dsvg" role="img" aria-label="记录以来股价走势"></svg></div>
   <p class="cap" id="dcap"></p>
-  <div class="acts" style="margin:0 0 8px"><button class="btn pri" id="drescore" type="button">再次打分</button></div>
+  <div class="acts" style="margin:0 0 8px"><button class="btn pri" id="drescore" type="button">再次打分</button><button class="btn" id="dpause" type="button">暂停（已卖出）</button></div>
   <div id="drecs"></div>
 </div></div>
 
@@ -375,7 +383,7 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const num=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
 const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
-let C=clone(DEFC),S=null,R=[],T=new Map(),loaded=false,pend=null,toastT=0,qTime='';
+let C=clone(DEFC),S=null,R=[],T=new Map(),P=new Map(),loaded=false,pend=null,toastT=0,qTime='';
 const QT=new Map(),K=new Map(),Kwant=new Map();
 const st={sel:null,s:[0,0,0],edit:null,view:'co',sort:'ts',q:'',det:null,hi:0,tgUp:50,tgDn:15,tab:'list'};
 const OK_DB=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPA_URL)&&SUPA_KEY.length>20&&!SUPA_KEY.startsWith('__');
@@ -392,7 +400,8 @@ async function api(path,opt){
 async function loadAll(){
   if(!OK_DB)return;
   try{
-    const [recs,tg,cfg]=await Promise.all([api('recs?select=*&order=ts.desc&limit=5000'),api('targets?select=*'),api('config?id=eq.1&select=*')]);
+    const [recs,tg,cfg,pz]=await Promise.all([api('recs?select=*&order=ts.desc&limit=5000'),api('targets?select=*'),api('config?id=eq.1&select=*'),api('pauses?select=*').catch(()=>[])]);
+    P=new Map((pz||[]).filter(x=>x&&x.key).map(x=>[x.key,x]));
     R=(recs||[]).filter(r=>r&&typeof r.name==='string'&&r.name);
     T=new Map((tg||[]).filter(t=>t&&t.key&&Number(t.tm)>0).map(t=>[t.key,t]));
     C=cfg&&cfg[0]?sanitizeC(cfg[0]):clone(DEFC);
@@ -621,17 +630,36 @@ function spark(ser,p){
   return `<svg class="spark ${cls(p)}" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
 }
 function scChips(s){return DIMS.map((d,i)=>`<span class="sc b${band(s[i])}">${d.s}<b>${esc(s[i])}</b></span>`).join('')}
+const pzOf=r=>P.get(keyOf(r))||null;
+const pzDate=z=>z&&z.ts?ymd(new Date(Number(z.ts))):'';
+function soldChg(r,z){
+  if(!z||!(z.price>0)||!(r.price>0))return null;
+  const s=K.get(r.code),d0=r.qd||r.d,d1=pzDate(z);let ser=null;
+  if(s&&s.length){ser=s.filter(x=>x[0]>=d0&&x[0]<=d1);if(ser.length<2)ser=null}
+  return {p:z.price/r.price-1,to:z.price,ser};
+}
 function card(r,n){
-  const c=chg(r),a=avgR(r);
+  const z=pzOf(r),a=avgR(r),k=esc(keyOf(r));
+  if(z){
+    const c=soldChg(r,z);
+    const px=c?`${spark(c.ser,c.p)}<div class="pv"><b class="${cls(c.p)}">${pct(c.p)}</b><span>${fx(r.price,2)} → 卖出 ${fx(c.to,2)}</span></div>`:`<div class="pv" style="text-align:left"><span>没有记录卖出价</span></div><div></div>`;
+    return `<div class="card off" role="button" tabindex="0" data-k="${k}">
+    <div class="ct"><div><span class="nm">${esc(r.name)}</span><span class="cd">${r.code?esc(r.code.toUpperCase()):'手动录入'}</span></div><div class="av"><b>${fx(a,1)}</b><small>已暂停</small></div></div>
+    <div class="scs">${scChips(sOf(r))}</div>
+    <div class="px">${px}</div>
+    <div class="meta"><span>${esc(sd(pzDate(z)))} 暂停（已卖出）</span>${n>1?`<span>共 ${n} 次打分</span>`:''}<button class="pz" type="button" data-pz="${k}">恢复持有</button></div>
+  </div>`;
+  }
+  const c=chg(r);
   const px=c?`${spark(c.ser,c.p)}<div class="pv"><b class="${cls(c.p)}">${pct(c.p)}</b><span>${fx(r.price,2)} → ${fx(c.to,2)}</span></div>`:
     `<div class="pv" style="text-align:left"><span>${r.code?'正在获取行情':'未跟踪股价'}${r.price>0?' · 记录价 '+fx(r.price,2):''}</span></div><div></div>`;
-  return `<button class="card" type="button" data-k="${esc(keyOf(r))}">
+  return `<div class="card" role="button" tabindex="0" data-k="${k}">
     <div class="ct"><div><span class="nm">${esc(r.name)}</span><span class="cd">${r.code?esc(r.code.toUpperCase()):'手动录入'}</span></div><div class="av b${band(Math.round(a))}"><b>${fx(a,1)}</b><small>仓位 ${fx(posOf(a),0)}%</small>${capW()>0&&posOf(a)>0?`<small>≈ ${fx(capW()*posOf(a)/100,1)} 万</small>`:''}</div></div>
     <div class="scs">${scChips(sOf(r))}</div>
     <div class="px">${px}</div>
     ${tgHtml(r)}
-    <div class="meta"><span>${esc(sd(r.d||r.qd))} 记录</span>${r.author?`<span>${esc(r.author)}</span>`:''}${n>1?`<span>共 ${n} 次打分</span>`:''}</div>
-  </button>`;
+    <div class="meta"><span>${esc(sd(r.d||r.qd))} 记录</span>${r.author?`<span>${esc(r.author)}</span>`:''}${n>1?`<span>共 ${n} 次打分</span>`:''}<button class="pz" type="button" data-pz="${k}">暂停</button></div>
+  </div>`;
 }
 function renderList(){
   if(!loaded)return;
@@ -642,11 +670,13 @@ function renderList(){
   items=items.filter(x=>ok(x.r));
   const key={ts:x=>x.r.ts||0,avg:x=>avgR(x.r),pos:x=>posR(x.r),chg:x=>{const c=chg(x.r);return c?c.p:-Infinity},tgup:x=>{const i=tgInfo(x.r);return i?i.up:-Infinity},odds:x=>{const i=tgInfo(x.r);return i&&isFinite(i.odds)?i.odds:-Infinity}}[st.sort];
   items.sort((a,b)=>key(b)-key(a));
-  $('cards').innerHTML=items.map(x=>card(x.r,x.n)).join('');
+  const act=items.filter(x=>!pzOf(x.r)),off=items.filter(x=>pzOf(x.r));
+  $('cards').innerHTML=act.map(x=>card(x.r,x.n)).join('')+(off.length?`<h3 class="pzh">已暂停（已卖出）· ${off.length} ${st.view==='co'?'家':'条'}</h3>`+off.map(x=>card(x.r,x.n)).join(''):'');
   $('empty').hidden=R.length>0||!OK_DB;
-  const lat=[...g.values()].map(a=>chg(a[0])).filter(Boolean);
+  const live=[...g.values()].filter(a=>!pzOf(a[0])),npz=g.size-live.length;
+  const lat=live.map(a=>chg(a[0])).filter(Boolean);
   const avgc=lat.length?lat.reduce((s,c)=>s+c.p,0)/lat.length:NaN;
-  $('sum').innerHTML=R.length?`${g.size} 家公司 · ${R.length} 条记录${lat.length?` · 最新一次记录以来平均 <b class="${cls(avgc)}">${pct(avgc)}</b>`:''}${q?` · 筛选出 ${items.length} 条`:''}`:(OK_DB?'':'数据库还没配置');
+  $('sum').innerHTML=R.length?`${live.length} 家持有中${npz?` · ${npz} 家已暂停`:''} · ${R.length} 条记录${lat.length?` · 持有中的公司最新一次记录以来平均 <b class="${cls(avgc)}">${pct(avgc)}</b>`:''}${q?` · 筛选出 ${items.length} 条`:''}`:(OK_DB?'':'数据库还没配置');
   renderPf();renderTodo();if(st.tab==='review')renderReview();
 }
 
@@ -657,7 +687,9 @@ function renderDetail(){
   if(!a){$('det').hidden=true;st.det=null;document.body.style.overflow='';return}
   const r0=a[0],q=QT.get(r0.code),c0=chg(r0),first=a[a.length-1],cf=chg(first);
   $('dtitle').textContent=r0.name;
-  $('dsub').textContent=(r0.code?r0.code.toUpperCase():'手动录入，不跟踪股价')+(q?` · 实时行情 ${qtTime(q.t)}`:'');
+  const z0=pzOf(r0);
+  $('dsub').textContent=(r0.code?r0.code.toUpperCase():'手动录入，不跟踪股价')+(q?` · 实时行情 ${qtTime(q.t)}`:'')+(z0?` · ${sd(pzDate(z0))} 已暂停（已卖出）${z0.price>0?'，卖出价 '+fx(z0.price,2):''}`:'');
+  $('dpause').textContent=z0?'恢复持有':'暂停（已卖出）';$('dpause').hidden=!OK_DB;
   const k=[['最新均分',fx(avgR(r0),1),''],['当前仓位',fx(posR(r0),0)+'%',''],['现价',q?fx(q.price,2):'—',''],['总市值',q?fx(q.mcap,1)+' 亿':'—',''],
     ['最新记录以来',c0?pct(c0.p):'—',c0?cls(c0.p):''],['首次记录以来',cf?pct(cf.p):'—',cf?cls(cf.p):'']];
   $('dkpi').innerHTML=k.map(([l,v,c])=>`<div class="kpi"><small>${l}</small><b class="${c}">${v}</b></div>`).join('');
@@ -750,7 +782,20 @@ $('fclose').addEventListener('click',closeForm);
 $('q').addEventListener('input',e=>{st.q=e.target.value.trim();renderList()});
 $('view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.view=b.dataset.v;[...$('view').children].forEach(x=>x.classList.toggle('on',x===b));renderList()});
 $('sort').addEventListener('change',e=>{st.sort=e.target.value;renderList()});
-$('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openDetail(c.dataset.k)});
+$('cards').addEventListener('click',e=>{const b=e.target.closest('.pz');if(b){togglePause(b.dataset.pz);return}const c=e.target.closest('.card');if(c)openDetail(c.dataset.k)});
+$('cards').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('card')){e.preventDefault();openDetail(e.target.dataset.k)}});
+$('dpause').addEventListener('click',()=>{if(st.det)togglePause(st.det)});
+function togglePause(k){
+  const a=groups().get(k);if(!a||!OK_DB)return;const r=a[0];
+  if(P.has(k)){resumeCo(k);return}
+  const q=QT.get(r.code),s=K.get(r.code),px=q?q.price:(s&&s.length?s[s.length-1][1]:0);
+  pend={type:'pause',k,price:px,mcap:q?q.mcap:null};
+  $('cfmT').textContent=`暂停「${r.name}」，表示已经卖出？它会从组合仓位、待处理提醒和复盘统计里去掉；打分记录保留，可以随时恢复。${px>0?`卖出价按现价 ${fx(px,2)} 记录。`:'现在取不到现价，卖出价会空着。'}`;
+  $('cfmY').textContent='暂停';$('cfm').hidden=false;$('cfmN').focus();
+}
+async function resumeCo(k){
+  try{await api('pauses?key=eq.'+encodeURIComponent(k),{method:'DELETE'});toast('已恢复持有');await loadAll()}catch(e){toast('恢复失败：'+e.message)}
+}
 $('dclose').addEventListener('click',closeDetail);
 $('det').addEventListener('click',e=>{if(e.target===$('det'))closeDetail()});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('cfm').hidden)$('cfm').hidden=true;else if(!$('det').hidden)closeDetail();else if($('form').classList.contains('open'))closeForm()});
@@ -766,7 +811,7 @@ $('drecs').addEventListener('click',e=>{
     resetForm();st.edit=r.id;st.s=sOf(r);
     $('co').value=r.name;$('co').disabled=true;$('note').value=r.note||'';$('ftitle').textContent='修改记录';$('save').textContent='保存修改';
     renderDims();renderResult();renderInfo();closeDetail();openForm();
-  }else{pend=r.id;$('cfm').hidden=false;$('cfmN').focus()}
+  }else{pend={type:'del',id:r.id};$('cfmT').textContent='删除这条记录？删除后所有人都看不到（每日备份里还能找回）。';$('cfmY').textContent='删除';$('cfm').hidden=false;$('cfmN').focus()}
 });
 $('upr').addEventListener('input',e=>{st.tgUp=niceUp(toV(+e.target.value,UP));updTg()});
 $('dnr').addEventListener('input',e=>{st.tgDn=niceDn(toV(+e.target.value,DN));updTg()});
@@ -781,8 +826,14 @@ $('tgclear').addEventListener('click',async()=>{
 });
 $('cfmN').addEventListener('click',()=>{$('cfm').hidden=true;pend=null});
 $('cfmY').addEventListener('click',async()=>{
-  const id=pend;$('cfm').hidden=true;pend=null;if(!id)return;
-  try{await api('recs?id=eq.'+encodeURIComponent(id),{method:'DELETE'});toast('已删除');await loadAll()}catch(e){toast('删除失败：'+e.message)}
+  const x=pend;$('cfm').hidden=true;pend=null;if(!x)return;
+  if(x.type==='pause'){
+    const a=groups().get(x.k);if(!a)return;const r=a[0];
+    const data={key:x.k,name:r.name,code:r.code||'',price:x.price>0?+x.price.toFixed(3):null,mcap:x.mcap>0?x.mcap:null,ts:Date.now(),author:store.get('author')};
+    try{await api('pauses?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(data)});toast('已暂停（已卖出）');await loadAll()}catch(e){toast('暂停失败：'+e.message)}
+    return;
+  }
+  try{await api('recs?id=eq.'+encodeURIComponent(x.id),{method:'DELETE'});toast('已删除');await loadAll()}catch(e){toast('删除失败：'+e.message)}
 });
 $('cfg').addEventListener('click',e=>{if(e.target.id==='cfgS')saveCfg(false);if(e.target.id==='cfgR')saveCfg(true)});
 
@@ -793,7 +844,7 @@ function renderPf(){
   const el=$('pf');
   if(!loaded||!R.length){el.hidden=true;return}
   if(document.activeElement&&document.activeElement.id==='capIn')return;
-  const all=[...groups().values()].map(a=>({r:a[0],p:posR(a[0])}));
+  const all=[...groups().values()].filter(a=>!pzOf(a[0])).map(a=>({r:a[0],p:posR(a[0])}));
   const it=all.filter(x=>x.p>0).sort((a,b)=>b.p-a.p),zero=all.length-it.length;
   const tot=it.reduce((x,y)=>x+y.p,0),sc=Math.max(100,tot),cap=capW();
   const amt=p=>cap>0?` · ≈ ${fx(cap*p/100,1)} 万`:'';
@@ -814,6 +865,7 @@ function renderTodo(){
   if(document.activeElement&&document.activeElement.id==='tdDays')return;
   const days=todoDays(),now=Date.now(),L=[];
   for(const a of groups().values()){
+    if(pzOf(a[0]))continue;
     const r=a[0],k=keyOf(r),i=tgInfo(r);
     if(i){
       if(i.up<=0)L.push({o:0,t:1,lab:'已到目标',r,txt:`上涨空间 ${neg(i.up)}`});
@@ -832,10 +884,11 @@ function renderTodo(){
 }
 
 /* ---------- 复盘：打分有效性 ---------- */
-function retSeg(ser,qd,h){
+function retSeg(ser,qd,h,end){
   if(!Array.isArray(ser)||ser.length<2)return null;
   const i0=ser.findIndex(x=>x[0]>=qd);if(i0<0)return null;
-  const i1=h==='now'?ser.length-1:i0+(+h);
+  let i1=h==='now'?ser.length-1:i0+(+h);
+  if(h==='now'&&end){while(i1>i0&&ser[i1][0]>end)i1--}
   if(i1>=ser.length||i1<=i0)return null;
   return {r:ser[i1][1]/ser[i0][1]-1,d0:ser[i0][0],d1:ser[i1][0]};
 }
@@ -862,27 +915,28 @@ function corr(xs,ys){
   return sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):NaN;
 }
 function reviewObs(){
-  const b=$('rvb').value,h=$('rvh').value,bs=b?K.get(b):null,out=[];let young=0,manual=0,nodata=0;
+  const b=$('rvb').value,h=$('rvh').value,bs=b?K.get(b):null,inc=$('rvp').checked,out=[];let young=0,manual=0,nodata=0,paused=0;
   for(const r of R){
+    const z=pzOf(r);if(z&&!inc){paused++;continue}
     if(!validCode(r.code)){manual++;continue}
     const ser=K.get(r.code);if(!ser){nodata++;continue}
-    const seg=retSeg(ser,r.qd||r.d,h);if(!seg){young++;continue}
+    const seg=retSeg(ser,r.qd||r.d,h,z?pzDate(z):'');if(!seg){young++;continue}
     const rb=b?benchRet(bs,seg.d0,seg.d1):0;if(rb===null){nodata++;continue}
     out.push({r,s:sOf(r),a:avgR(r),ret:seg.r,ex:seg.r-rb});
   }
-  return {out,young,manual,nodata,b,h};
+  return {out,young,manual,nodata,paused,b,h};
 }
 const GB=[[8,99,'≥ 8'],[7,8,'7–8'],[6,7,'6–7'],[5,6,'5–6'],[4,5,'4–5'],[0,4,'< 4']];
 function renderReview(){
   if(st.tab!=='review')return;
-  const {out,young,manual,nodata,b,h}=reviewObs(),n=out.length,bn=$('rvb').selectedOptions[0].textContent;
+  const {out,young,manual,nodata,paused,b,h}=reviewObs(),n=out.length,bn=$('rvb').selectedOptions[0].textContent;
   const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN;
   const ex=out.map(o=>o.ex),hi=out.filter(o=>o.a>=7).map(o=>o.ex),lo=out.filter(o=>o.a<5).map(o=>o.ex);
   const lbl=b?'超额收益':'收益';
   const k=[['有效样本',n+' 条',''],['平均'+lbl,pct(mean(ex)),cls(mean(ex))],['跑赢'+(b?bn:'0')+'的比例',n?fx(ex.filter(x=>x>0).length/n*100,0)+'%':'—',''],
     ['均分≥7 减 均分<5',hi.length&&lo.length?pct(mean(hi)-mean(lo)):'—',hi.length&&lo.length?cls(mean(hi)-mean(lo)):'']];
   $('rvkpi').innerHTML=k.map(([l,v,c])=>`<div class="kpi"><small>${l}</small><b class="${c}">${v}</b></div>`).join('');
-  const skip=[young?`${young} 条记录时间还不够所选持有期`:'',nodata?`${nodata} 条行情还没加载到`:'',manual?`${manual} 条手动录入的公司没有行情`:''].filter(Boolean);
+  const skip=[paused?`${paused} 条属于已暂停（已卖出）的股票`:'',young?`${young} 条记录时间还不够所选持有期`:'',nodata?`${nodata} 条行情还没加载到`:'',manual?`${manual} 条手动录入的公司没有行情`:''].filter(Boolean);
   $('rvnote').textContent=(n<30?`有效样本只有 ${n} 条，太少，下面的结果只能看个大概；一般要 30 条以上才有参考价值，越多越可靠。`:`共 ${n} 条有效样本。`)+(skip.length?' 未计入：'+skip.join('；')+'。':'')+(b?` 超额收益 = 个股涨跌 − ${bn}同期涨跌（前复权日收盘价）。`:'');
   const gs=GB.map(([lo,hi,l])=>{const a=out.filter(o=>o.a>=lo&&o.a<hi).map(o=>o.ex);return {l,n:a.length,m:mean(a),w:a.length?a.filter(x=>x>0).length/a.length:NaN}});
   const mx=Math.max(0.01,...gs.filter(g=>g.n).map(g=>Math.abs(g.m)));
@@ -918,6 +972,7 @@ $('tabs').addEventListener('click',e=>{
 });
 $('rvb').addEventListener('change',()=>{renderReview();ensureBench($('rvb').value)});
 $('rvh').addEventListener('change',renderReview);
+$('rvp').addEventListener('change',renderReview);
 $('pf').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)openDetail(b.dataset.k)});
 $('pf').addEventListener('change',e=>{if(e.target.id==='capIn'){store.set('cap',String(Math.max(0,num(e.target.value))||''));renderList()}});
 $('todo').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)openDetail(b.dataset.k)});

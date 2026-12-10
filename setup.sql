@@ -63,6 +63,21 @@ drop policy if exists recs_all on public.recs;
 create policy recs_all on public.recs for all to anon, authenticated using (true) with check (true);
 drop policy if exists targets_all on public.targets;
 create policy targets_all on public.targets for all to anon, authenticated using (true) with check (true);
+-- 暂停（已卖出）：每家公司一行，删除这一行即恢复持有
+create table if not exists public.pauses (
+  key text primary key check (char_length(key) <= 64),
+  name text not null default '',
+  code text not null default '',
+  price double precision,
+  mcap double precision,
+  ts bigint not null,
+  author text not null default ''
+);
+alter table public.pauses enable row level security;
+grant select, insert, update, delete on public.pauses to anon, authenticated;
+drop policy if exists pauses_all on public.pauses;
+create policy pauses_all on public.pauses for all to anon, authenticated using (true) with check (true);
+
 -- 规则人人可看，但只能通过下面带口令的函数修改
 drop policy if exists config_read on public.config;
 create policy config_read on public.config for select to anon, authenticated using (true);
